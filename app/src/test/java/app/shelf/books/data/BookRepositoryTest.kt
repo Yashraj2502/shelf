@@ -1,0 +1,183 @@
+package app.shelf.books.data
+
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.shelf.books.domain.Book
+import app.shelf.books.domain.Volume
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class BookRepositoryTest {
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private lateinit var database: ShelfDatabase
+    private lateinit var books: BookRepository
+    private var time = 1_000L
+
+    @Before
+    fun open() {
+        database = ShelfDatabase.open(context)
+        books = BookRepository(database.books(), now = { time })
+    }
+
+    @After
+    fun close() = database.close()
+
+    private fun reopen() {
+        close()
+        open()
+    }
+
+    private suspend fun all() = books.books.first()
+
+    private val series = Book(
+        title = "Akira",
+        isSeries = true,
+        volumesOut = 6,
+        volumes = listOf(Volume(1, owned = true, isbn = "978"), Volume(3, owned = true), Volume(4, owned = false)),
+    )
+
+    @Test
+    fun `a fresh install has 26 books, all to buy`() = runBlocking {
+        val shelf = all()
+        assertEquals(26, shelf.size)
+        assertEquals(
+            mapOf("History" to 2, "Novels" to 12, "Philosophy" to 6, "Science" to 4, "Strategy" to 2),
+            shelf.groupingBy { it.category }.eachCount(),
+        )
+        for (book in shelf) {
+            assertFalse(book.title, book.isOwned)
+            assertEquals(book.title, 0, book.rating)
+            assertEquals(book.title, "", book.why)
+            assertTrue(book.title, book.author.isNotEmpty())
+        }
+    }
+
+    @Test
+    fun `a deleted starter book never comes back`() = runBlocking {
+        books.remove(all().single { it.title == "Emma" }.id)
+        reopen()
+        assertEquals(25, all().size)
+        all().forEach { books.remove(it.id) }
+        reopen()
+        assertEquals(emptyList<Book>(), all())
+    }
+
+    @Test
+    fun `a book comes back from storage as it went in`() = runBlocking {
+        val single = Book(
+            title = "ノルウェイの森", author = "村上春樹", category = "Novels", subCategory = "Modern", language = "Japanese",
+            owned = true, isGift = true, why = "A reel", opinion = "Good", rating = 4, link = "https://example.com/r",
+            isbn = "9784062748681", coverPath = "covers/1", spinePath = "spines/1", spineColor = -1,
+            spineTextColor = 5, pageCount = 300,
+        )
+        val storedSingle = books.add(single)
+        val storedSeries = books.add(series)
+        reopen()
+        assertEquals(storedSingle, books.get(storedSingle.id))
+        assertEquals(storedSeries, books.get(storedSeries.id))
+        assertEquals(single.copy(id = storedSingle.id, createdAt = 1_000, updatedAt = 1_000), storedSingle)
+    }
+
+    @Test
+    fun `saving changes only that book and keeps when it was made`() = runBlocking {
+        val book = books.add(series)
+        val others = all() - book
+        time = 2_000
+        books.save(book.copy(why = " For the art ", volumes = book.volumes + Volume(9, owned = true)))
+        val saved = books.get(book.id)!!
+        assertEquals("For the art", saved.why)
+        assertEquals(listOf(1, 3, 9), saved.ownedVolumes)
+        assertEquals("978", saved.volumes.first().isbn)
+        assertEquals("a volume I own must be out", 9, saved.volumesOut)
+        assertEquals(1_000, saved.createdAt)
+        assertEquals(2_000, saved.updatedAt)
+        assertEquals(others, all() - saved)
+    }
+
+    @Test
+    fun `undoing a removal brings everything back`() = runBlocking {
+        val book = books.add(series)
+        books.remove(book.id)
+        assertNull(books.get(book.id))
+        books.putBack(book)
+        assertEquals(book, books.get(book.id))
+    }
+
+    @Test
+    fun `a save that fails changes nothing`() = runBlocking {
+        val book = books.add(series)
+        val twice = book.copy(why = "changed", volumes = listOf(Volume(1, true), Volume(1, false)))
+        assertTrue(runCatching { books.save(twice) }.isFailure)
+        assertEquals(book, books.get(book.id))
+
+        val before = all()
+        assertTrue(runCatching { books.add(twice.copy(id = 0)) }.isFailure)
+        assertEquals(before, all())
+    }
+
+    @Test
+    fun `saving a book that is gone is an error, not a silent loss`() = runBlocking {
+        val book = books.add(series)
+        books.remove(book.id)
+        assertTrue(runCatching { books.save(book) }.isFailure)
+        assertNull(books.get(book.id))
+    }
+
+    @Test
+    fun `a book without a title is refused`() = runBlocking {
+        assertTrue(runCatching { books.add(Book(title = "  ")) }.isFailure)
+        assertEquals(26, all().size)
+    }
+
+    /**
+     * Makes a library the way version 1 of the database made it, then opens it with today's code.
+     * This fails if the tables are changed without a new version and a migration.
+     */
+    @Test
+    fun `a version 1 library still opens`() = runBlocking {
+        val name = "old.db"
+        // A frozen copy, because every build rewrites the one in app/schemas.
+        val json = javaClass.getResource("/released-schemas/1.json")!!.readText()
+        val schema = JSONObject(json).getJSONObject("database")
+        val file = context.getDatabasePath(name).apply { parentFile!!.mkdirs() }
+        SQLiteDatabase.openOrCreateDatabase(file, null).use { old ->
+            val tables = schema.getJSONArray("entities")
+            for (i in 0..<tables.length()) {
+                val table = tables.getJSONObject(i)
+                old.execSQL(table.getString("createSql").replace("\${TABLE_NAME}", table.getString("tableName")))
+            }
+            val setup = schema.getJSONArray("setupQueries")
+            for (i in 0..<setup.length()) old.execSQL(setup.getString(i))
+            old.execSQL(
+                """
+                INSERT INTO books (id, title, author, category, subCategory, language, isSeries, volumesOut, owned,
+                    isGift, why, opinion, rating, link, createdAt, updatedAt)
+                VALUES (7, 'Akira', '', 'Manga', '', '', 1, 6, 0, 0, 'The bike', '', 5, '', 1, 2)
+                """,
+            )
+            old.execSQL("INSERT INTO volumes (bookId, number, owned) VALUES (7, 2, 1)")
+            old.version = 1
+        }
+
+        val opened = ShelfDatabase.open(context, name)
+        try {
+            val book = opened.books().watchAll().first().single().toBook()
+            assertEquals("The bike", book.why)
+            assertEquals(listOf(2), book.ownedVolumes)
+        } finally {
+            opened.close()
+        }
+    }
+}

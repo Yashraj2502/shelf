@@ -1,0 +1,50 @@
+package app.shelf.books.data
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Update
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+abstract class BookDao {
+    @Transaction
+    @Query("SELECT * FROM books")
+    abstract fun watchAll(): Flow<List<BookWithVolumes>>
+
+    @Transaction
+    @Query("SELECT * FROM books WHERE id = :id")
+    abstract suspend fun get(id: Long): BookWithVolumes?
+
+    @Insert
+    protected abstract suspend fun insertBook(book: BookEntity): Long
+
+    @Insert
+    protected abstract suspend fun insertVolumes(volumes: List<VolumeEntity>)
+
+    @Update
+    protected abstract suspend fun updateBook(book: BookEntity): Int
+
+    @Query("DELETE FROM volumes WHERE bookId = :bookId")
+    protected abstract suspend fun deleteVolumes(bookId: Long)
+
+    @Query("DELETE FROM books WHERE id = :id")
+    abstract suspend fun delete(id: Long): Int
+
+    /** Stores a new book and its volumes together, or nothing at all. Returns the book's id. */
+    @Transaction
+    open suspend fun insert(book: BookEntity, volumes: List<VolumeEntity>): Long {
+        val id = insertBook(book)
+        insertVolumes(volumes.map { it.copy(bookId = id) })
+        return id
+    }
+
+    /** Replaces a book and its volumes together, or changes nothing at all. */
+    @Transaction
+    open suspend fun update(book: BookEntity, volumes: List<VolumeEntity>) {
+        check(updateBook(book) == 1) { "There is no book with id ${book.id}" }
+        deleteVolumes(book.id)
+        insertVolumes(volumes)
+    }
+}
