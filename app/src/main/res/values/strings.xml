@@ -10,6 +10,7 @@
     <string name="shelf_show_spines">Spines</string>
     <string name="shelf_close_all">Close all shelves</string>
     <string name="shelf_open_all">Open all shelves</string>
+    <string name="shelf_jump">Jump to %1$s</string>
     <string name="shelf_is_open">open</string>
     <string name="shelf_is_closed">closed</string>
     <string name="shelf_unsorted">Unsorted</string>
@@ -135,6 +136,12 @@
     <string name="add_not_saved">That could not be saved. What you typed is still here, so you can try again.</string>
     <string name="add_unfinished">Finish or cancel this book first</string>
     <string name="add_share_again">Finish or cancel this book first, then share again</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="settings_dark">Dark mode</string>
+    <string name="settings_letters">Letters down the side</string>
+    <string name="settings_letters_note">Slide to jump between shelves. Turns itself on past 15 shelves.</string>
+    <string name="settings_version">Shelf %1$s</string>
 
     <string name="scan_title">Scan books</string>
     <string name="scan_done">Done</string>

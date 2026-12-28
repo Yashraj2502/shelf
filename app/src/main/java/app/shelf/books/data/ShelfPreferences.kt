@@ -43,6 +43,13 @@ class ShelfPreferences(private val store: DataStore<Preferences>) {
         store.edit { it[CLOSED] = change(it[CLOSED].orEmpty()) }
     }
 
+    /** Letters down the side of the shelf. Null lets the number of categories decide. */
+    val letters: Flow<Boolean?> = store.data.map { it[LETTERS] }.distinctUntilChanged()
+
+    suspend fun setLetters(shown: Boolean?) {
+        store.edit { if (shown == null) it.remove(LETTERS) else it[LETTERS] = shown }
+    }
+
     suspend fun scrollPlace(): ScrollPlace =
         store.data.first().let { ScrollPlace(it[SCROLL_INDEX] ?: 0, it[SCROLL_OFFSET] ?: 0) }
 
@@ -64,6 +71,7 @@ class ShelfPreferences(private val store: DataStore<Preferences>) {
         val STARTER_COVERS = stringSetPreferencesKey("starter_covers")
         val COVERS = booleanPreferencesKey("shelf_covers")
         val CLOSED = stringSetPreferencesKey("shelf_closed")
+        val LETTERS = booleanPreferencesKey("shelf_letters")
         val SCROLL_INDEX = intPreferencesKey("shelf_scroll_index")
         val SCROLL_OFFSET = intPreferencesKey("shelf_scroll_offset")
     }

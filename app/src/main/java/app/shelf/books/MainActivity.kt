@@ -1,6 +1,7 @@
 package app.shelf.books
 
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -26,6 +27,12 @@ class MainActivity : ComponentActivity() {
         setContent {
             ShelfTheme { ShelfApp(container.notices, shared, onSharedTaken = { shared = null }) }
         }
+    }
+
+    /** The page redraws itself for light or dark. Only the clock and battery need to be told. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        enableEdgeToEdge()
     }
 
     override fun onNewIntent(intent: Intent) {

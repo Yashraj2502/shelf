@@ -2,8 +2,6 @@ package app.shelf.books.ui.add
 
 import android.icu.text.ListFormatter
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -17,10 +15,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -51,7 +47,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.shelf.books.R
 import app.shelf.books.domain.Match
@@ -66,6 +61,7 @@ import app.shelf.books.ui.Note
 import app.shelf.books.ui.PlainTextField
 import app.shelf.books.ui.SideBySide
 import app.shelf.books.ui.Suggestions
+import app.shelf.books.ui.SwitchRow
 import app.shelf.books.ui.linkKeyboard
 import app.shelf.books.ui.nameKeyboard
 import app.shelf.books.ui.theme.FixedColors
@@ -389,36 +385,4 @@ private fun Mistake(text: String) {
         color = ShelfTheme.colors.error,
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
     )
-}
-
-private val SwitchOff = Color(0xFF8A8A90)
-
-@Composable
-private fun SwitchRow(text: String, on: Boolean, onToggle: () -> Unit) {
-    val colors = ShelfTheme.colors
-    val track by animateColorAsState(if (on) colors.ink else SwitchOff, label = "switch")
-    val place by animateFloatAsState(if (on) 1f else 0f, label = "knob")
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .toggleable(on, role = Role.Switch) { onToggle() }
-            .heightIn(min = 48.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(text, style = ShelfType.SwitchLabel, color = colors.ink, modifier = Modifier.weight(1f))
-        Box(
-            Modifier
-                .size(56.dp, 32.dp)
-                .background(track, CircleShape)
-                .padding(4.dp),
-        ) {
-            Box(
-                Modifier
-                    .offset { IntOffset((24.dp * place).roundToPx(), 0) }
-                    .size(24.dp)
-                    .background(colors.background, CircleShape),
-            )
-        }
-    }
 }

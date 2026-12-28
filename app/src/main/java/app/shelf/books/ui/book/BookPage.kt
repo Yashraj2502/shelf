@@ -71,6 +71,7 @@ import androidx.compose.ui.unit.sp
 import app.shelf.books.R
 import app.shelf.books.domain.Found
 import app.shelf.books.domain.webAddress
+import app.shelf.books.ui.BarButton
 import app.shelf.books.ui.BookCover
 import app.shelf.books.ui.FieldLabel
 import app.shelf.books.ui.FieldShape
@@ -170,20 +171,6 @@ fun BookPageView(page: BookPage, actions: BookActions) {
             }
         }
         BottomBar(page, actions, width.padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 20.dp))
-    }
-}
-
-@Composable
-private fun BarButton(text: String, style: TextStyle, color: Color, onClick: () -> Unit) {
-    Box(
-        Modifier
-            .clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 48.dp)
-            .padding(horizontal = 8.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(text, style = style, color = color)
     }
 }
 

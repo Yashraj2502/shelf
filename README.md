@@ -4,7 +4,7 @@
 
 A personal Android app that organises physical books, manga and light novels.
 
-Current version: **0.11.1** (early; no backup yet)
+Current version: **0.12** (early; no backup yet)
 
 <p>
   <img src="docs/screenshots/shelf-spines.png" width="260" alt="The shelf with spines. All books are pale with a dashed edge, because none have been bought yet.">
@@ -37,7 +37,8 @@ Current version: **0.11.1** (early; no backup yet)
 - Answers questions such as "lantern 6": whether you have that volume, and in which language. If not, one tap marks it as bought, and it can be undone.
 - Offers to add a book that it cannot find.
 - Three tabs, Shelf, Add and Search. Switch by swiping or with the pill at the bottom.
-- Light and dark, following the phone.
+- Light and dark, following the phone until you use the switch in Settings.
+- Shows a strip of letters down the side of the shelf, to jump between categories. It is a setting, and turns itself on past 15 categories.
 - Starts with 26 books, all to buy, and fetches their covers the first time it is online.
 
 Tried on a Pixel 7a with Android 16, except for the camera: reading a barcode with it has not been tried on a phone yet.
@@ -82,6 +83,7 @@ One module, `app`, with everything under `app/src/main/java/app/shelf/books`:
 | `ui.shelf` | The Shelf tab |
 | `ui.add` | The Add tab |
 | `ui.search` | The Search tab |
+| `ui.settings` | The Settings page |
 | `ui.scan` | The page for scanning, and what it does with a book |
 | `ui.book` | The page of a book or series, and saving it |
 | `ui.theme` | Colours, font and text sizes |

@@ -1,5 +1,7 @@
 package app.shelf.books.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,7 +15,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -40,6 +45,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.shelf.books.ui.theme.ShelfTheme
 import app.shelf.books.ui.theme.ShelfType
@@ -201,5 +207,52 @@ fun MainButton(
     ) {
         icon()
         Text(text, style = ShelfType.MainButton, color = color)
+    }
+}
+
+private val SwitchOff = Color(0xFF8A8A90)
+
+@Composable
+fun SwitchRow(text: String, on: Boolean, onToggle: () -> Unit) {
+    val colors = ShelfTheme.colors
+    val track by animateColorAsState(if (on) colors.ink else SwitchOff, label = "switch")
+    val place by animateFloatAsState(if (on) 1f else 0f, label = "knob")
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .toggleable(on, role = Role.Switch) { onToggle() }
+            .heightIn(min = 48.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text, style = ShelfType.SwitchLabel, color = colors.ink, modifier = Modifier.weight(1f))
+        Box(
+            Modifier
+                .size(56.dp, 32.dp)
+                .background(track, CircleShape)
+                .padding(4.dp),
+        ) {
+            Box(
+                Modifier
+                    .offset { IntOffset((24.dp * place).roundToPx(), 0) }
+                    .size(24.dp)
+                    .background(colors.background, CircleShape),
+            )
+        }
+    }
+}
+
+/** A button that is only its text, for the top of a page. */
+@Composable
+fun BarButton(text: String, style: TextStyle, color: Color, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, style = style, color = color)
     }
 }

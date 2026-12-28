@@ -6,14 +6,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeDown
@@ -219,8 +222,9 @@ class ShelfPageTest {
         books: List<Book> = sample,
         closed: Set<String> = emptySet(),
         start: Int = 0,
+        letters: Boolean = false,
     ) {
-        val state = ShelfState(arrangeShelves(books), closed, covers)
+        val state = ShelfState(arrangeShelves(books), closed, covers, letters)
         compose.activity.runOnUiThread {
             compose.activity.setContent {
                 ShelfTheme(darkTheme = dark) {
@@ -241,6 +245,19 @@ class ShelfPageTest {
 
     @Test
     fun `draws the design in dark`() = drawSample("shelf-dark", dark = true)
+
+    @Test
+    fun `the letters jump to a category`() {
+        val many = ('A'..'Z').map { Book(id = it.code.toLong(), title = "Book $it", category = "$it books", owned = true) }
+        drawSample("letters-many", books = many + series, letters = true)
+        compose.onNodeWithText("T books").assertDoesNotExist()
+        compose.onNode(hasContentDescription("Jump to T")).performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        compose.onNodeWithText("T books").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the letters stand beside the books`() = drawSample("letters-few", books = series, letters = true)
 
     @Test
     fun `draws the design as covers`() = drawSample("shelf-covers", covers = true)

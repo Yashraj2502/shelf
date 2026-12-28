@@ -1,5 +1,7 @@
 package app.shelf.books.domain
 
+import java.util.Locale
+
 /** A category, with its books A to Z. An empty [name] means "Unsorted". */
 data class ShelfCategory(val key: String, val name: String, val books: List<Book>, val subs: List<SubShelf>) {
     val count: Int get() = countTitles(books)
@@ -42,6 +44,19 @@ fun shelvesOf(book: Book): Set<String> {
     val sub = "$category\n${groupKey(book.subCategory, OTHER)}"
     return setOfNotNull(category, sub, "$sub\n${matchKey(book.title)}".takeIf { book.isSeries })
 }
+
+/** With more categories than this, the letters down the side show by themselves. */
+private const val MANY_CATEGORIES = 15
+
+/** [choice] is what I set in Settings, or null if the app decides. */
+fun showsLetters(choice: Boolean?, categories: Int): Boolean = choice ?: (categories > MANY_CATEGORIES)
+
+/** What to remember after I used the switch: nothing, if it now says what would happen by itself. */
+fun lettersChoice(shown: Boolean, categories: Int): Boolean? = shown.takeIf { it != showsLetters(null, categories) }
+
+/** What stands for a category in the strip of letters. */
+fun firstLetter(name: String): String =
+    name.trim().let { if (it.isEmpty()) "" else String(Character.toChars(it.codePointAt(0))) }.uppercase(Locale.ROOT)
 
 /** Sorts the whole library into categories and sub-categories, as they stand on the shelf. */
 fun arrangeShelves(books: List<Book>): List<ShelfCategory> =

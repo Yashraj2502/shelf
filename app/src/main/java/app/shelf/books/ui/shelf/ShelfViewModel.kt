@@ -11,6 +11,7 @@ import app.shelf.books.data.ScrollPlace
 import app.shelf.books.data.ShelfPreferences
 import app.shelf.books.domain.ShelfCategory
 import app.shelf.books.domain.arrangeShelves
+import app.shelf.books.domain.showsLetters
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -24,6 +25,7 @@ data class ShelfState(
     val shelves: List<ShelfCategory>,
     val closed: Set<String>,
     val covers: Boolean,
+    val letters: Boolean = false,
     /** Where to start when the shelf is first drawn. */
     val start: ScrollPlace = ScrollPlace(),
 ) {
@@ -34,11 +36,12 @@ class ShelfViewModel(books: BookRepository, private val preferences: ShelfPrefer
     private val shelves = books.books.map(::arrangeShelves)
 
     /** Null until the library has been read. */
-    val state: StateFlow<ShelfState?> = combine(shelves, preferences.look) { shelves, look ->
+    val state: StateFlow<ShelfState?> = combine(shelves, preferences.look, preferences.letters) { shelves, look, letters ->
         ShelfState(
             shelves = shelves,
             closed = look.closed,
             covers = look.covers,
+            letters = showsLetters(letters, shelves.size),
             start = preferences.scrollPlace(),
         )
     }

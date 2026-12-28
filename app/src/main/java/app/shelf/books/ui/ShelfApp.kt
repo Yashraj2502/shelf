@@ -49,6 +49,8 @@ import app.shelf.books.ui.scan.ScanPage
 import app.shelf.books.ui.scan.ScanViewModel
 import app.shelf.books.ui.search.SearchPage
 import app.shelf.books.ui.search.SearchViewModel
+import app.shelf.books.ui.settings.SettingsPage
+import app.shelf.books.ui.settings.SettingsViewModel
 import app.shelf.books.ui.shelf.ShelfPage
 import app.shelf.books.ui.theme.ShelfTheme
 import kotlinx.coroutines.CancellationException
@@ -67,6 +69,7 @@ fun ShelfApp(
     add: AddViewModel = viewModel(factory = AddViewModel.Factory),
     search: SearchViewModel = viewModel(factory = SearchViewModel.Factory),
     scan: ScanViewModel = viewModel(factory = ScanViewModel.Factory),
+    settings: SettingsViewModel = viewModel(factory = SettingsViewModel.Factory),
 ) {
     val pager = rememberPagerState { Tab.entries.size }
     val scope = rememberCoroutineScope()
@@ -83,6 +86,7 @@ fun ShelfApp(
         if (shared == null) return@LaunchedEffect
         add.share(shared)
         scan.close()
+        settings.close()
         // Asks first if that page has changes, and then Add is behind it.
         model.leave()
         goTo(Tab.Add)
@@ -106,11 +110,12 @@ fun ShelfApp(
             beyondViewportPageCount = Tab.entries.size - 1,
             key = { Tab.entries[it] },
             userScrollEnabled = !writing,
-            modifier = Modifier.behind(page != null || scan.isOpen),
+            modifier = Modifier.behind(page != null || scan.isOpen || settings.isOpen),
         ) { page ->
             when (Tab.entries[page]) {
                 Tab.Shelf -> ShelfPage(
                     onOpen = model::open,
+                    onSettings = settings::open,
                     // A new book hops once its shelf has slid in.
                     landing = model.landing ?: add.added.takeIf { pager.settledPage == Tab.Shelf.ordinal },
                     onLanded = {
@@ -156,7 +161,7 @@ fun ShelfApp(
             exit = fadeOut(),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .behind(page != null || scan.isOpen),
+                .behind(page != null || scan.isOpen || settings.isOpen),
         ) {
             TabPill(
                 // Follows the finger during a swipe, not only the final page.
@@ -183,6 +188,8 @@ fun ShelfApp(
                 },
             )
         }
+        BackHandler(enabled = settings.isOpen, onBack = settings::close)
+        AnimatedVisibility(settings.isOpen, enter = fadeIn(tween(180)), exit = fadeOut(tween(160))) { SettingsPage(settings) }
         OpenPage(model)
         NoticeBar(
             notices,

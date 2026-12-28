@@ -37,6 +37,7 @@ object ShelfType {
     val SeriesName = style(17, FontWeight.Medium)
     val SeriesCount = style(15, FontWeight.Normal)
     val VolumeNumber = style(13, FontWeight.SemiBold, lineHeight = 13)
+    val Letter = style(14, FontWeight.SemiBold)
     val LanguageLabel = style(14, FontWeight.Medium, lineHeight = 16)
     val SeriesNote = style(16, FontWeight.Normal, lineHeight = 22)
 
@@ -52,6 +53,7 @@ object ShelfType {
     val FieldText = style(16, FontWeight.Normal)
     val LongText = style(17, FontWeight.Normal, lineHeight = 24)
     val FieldNote = style(15, FontWeight.Normal, lineHeight = 20)
+    val SectionTitle = style(22, FontWeight.SemiBold, lineHeight = 25)
     val SwitchLabel = style(17, FontWeight.Medium)
     val Warning = style(20, FontWeight.SemiBold, lineHeight = 23)
     val MainButton = style(18, FontWeight.SemiBold)
