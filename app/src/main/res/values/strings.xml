@@ -131,5 +131,20 @@
     <string name="add_yours_now">%1$s is yours now</string>
     <string name="add_cleared">What you typed was cleared</string>
     <string name="add_not_saved">That could not be saved. What you typed is still here, so you can try again.</string>
+    <string name="add_unfinished">Finish or cancel this book first</string>
+
     <string name="search_title">Do I have it?</string>
+    <string name="search_hint">Title, “to buy”, or Lantern 6</string>
+    <string name="search_have">You have volume %1$d</string>
+    <string name="search_have_in">You have volume %1$d in %2$s</string>
+    <string name="search_have_some">You have %1$d in %2$s, not in %3$s</string>
+    <string name="search_lack">You don’t have volume %1$d</string>
+    <string name="search_got_in">I got volume %1$d in %2$s</string>
+    <string name="search_other_language">the other language</string>
+    <string name="search_fact">%1$s: %2$s</string>
+    <string name="search_missing">Not in your books</string>
+    <string name="search_missing_details">You don’t own it and you haven’t saved it to buy.</string>
+    <string name="search_add">Add this book</string>
+    <string name="search_nothing_to_buy">There is nothing on your list to buy.</string>
+    <string name="search_not_saved">That could not be saved. Nothing has changed.</string>
 </resources>

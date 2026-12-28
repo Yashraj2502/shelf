@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -36,21 +35,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import app.shelf.books.R
 import app.shelf.books.ui.add.AddPage
 import app.shelf.books.ui.add.AddViewModel
 import app.shelf.books.ui.book.BookPageView
 import app.shelf.books.ui.book.BookViewModel
 import app.shelf.books.ui.book.actions
+import app.shelf.books.ui.search.SearchPage
+import app.shelf.books.ui.search.SearchViewModel
 import app.shelf.books.ui.shelf.ShelfPage
 import app.shelf.books.ui.theme.ShelfTheme
-import app.shelf.books.ui.theme.ShelfType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
@@ -62,6 +58,7 @@ fun ShelfApp(
     notices: Notices,
     model: BookViewModel = viewModel(factory = BookViewModel.Factory),
     add: AddViewModel = viewModel(factory = AddViewModel.Factory),
+    search: SearchViewModel = viewModel(factory = SearchViewModel.Factory),
 ) {
     val pager = rememberPagerState { Tab.entries.size }
     val scope = rememberCoroutineScope()
@@ -119,7 +116,17 @@ fun ShelfApp(
                         goTo(Tab.Shelf)
                     },
                 )
-                Tab.Search -> TabPage(stringResource(R.string.search_title))
+                Tab.Search -> SearchPage(
+                    model = search,
+                    onOpen = {
+                        focus.clearFocus()
+                        model.open(it)
+                    },
+                    onAdd = {
+                        add.start(it)
+                        goTo(Tab.Add)
+                    },
+                )
             }
         }
         AnimatedVisibility(
@@ -194,26 +201,5 @@ private fun OpenPage(model: BookViewModel) {
                 BookPageView(shown, actions)
             }
         }
-    }
-}
-
-@Composable
-private fun TabPage(title: String) {
-    Box(
-        Modifier
-            .fillMaxSize()
-            .windowInsetsPadding(
-                WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-            )
-            .padding(horizontal = 20.dp),
-    ) {
-        Text(
-            text = title,
-            style = ShelfType.Heading,
-            color = ShelfTheme.colors.ink,
-            modifier = Modifier
-                .padding(top = 24.dp)
-                .semantics { heading() },
-        )
     }
 }

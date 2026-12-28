@@ -23,6 +23,7 @@ import app.shelf.books.domain.Match
 import app.shelf.books.domain.NewBook
 import app.shelf.books.domain.NewBookCheck
 import app.shelf.books.domain.check
+import app.shelf.books.domain.isTelling
 import app.shelf.books.domain.isUnsorted
 import app.shelf.books.domain.markOwned
 import app.shelf.books.domain.shelvesOf
@@ -32,7 +33,6 @@ import app.shelf.books.lookup.OpenLibrary
 import app.shelf.books.ui.Lookup
 import app.shelf.books.ui.Notices
 import app.shelf.books.ui.book.Landing
-import app.shelf.books.ui.isWorthAsking
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -92,7 +92,7 @@ class AddViewModel(
     private suspend fun lookUp(title: String) {
         lookup = Lookup.Off
         val typed = title.trim()
-        if (typed == knownTitle || !isWorthAsking(typed)) return
+        if (typed == knownTitle || !isTelling(typed)) return
         delay(PAUSE)
         // A book I already have needs no suggestions.
         if (check.match != null) return
@@ -164,6 +164,11 @@ class AddViewModel(
         val typed = form.draft()
         form.show(NewBook())
         notices.show(R.string.add_cleared) { giveBack(typed) }
+    }
+
+    /** Starts a new book with a title from Search. What I had begun here before is worth more, so that stays. */
+    fun start(title: String) {
+        if (form.draft().isEmpty) form.show(NewBook(title = title.trim())) else notices.show(R.string.add_unfinished)
     }
 
     /** Never overwrites something I have started typing since. */

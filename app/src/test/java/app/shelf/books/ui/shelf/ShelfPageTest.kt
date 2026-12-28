@@ -9,10 +9,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -27,6 +25,7 @@ import app.shelf.books.ShelfApplication
 import app.shelf.books.domain.Book
 import app.shelf.books.domain.Volume
 import app.shelf.books.domain.arrangeShelves
+import app.shelf.books.ui.onShelf
 import app.shelf.books.ui.savePicture
 import app.shelf.books.ui.theme.ShelfTheme
 import kotlinx.coroutines.runBlocking
@@ -49,11 +48,11 @@ class ShelfPageTest {
     }
 
     private fun waitForBook(spoken: String) = compose.waitUntil(5_000) {
-        compose.onAllNodesWithContentDescription(spoken).fetchSemanticsNodes().isNotEmpty()
+        compose.onAllNodes(onShelf(spoken)).fetchSemanticsNodes().isNotEmpty()
     }
 
     private fun waitUntilGone(spoken: String) = compose.waitUntil(5_000) {
-        compose.onAllNodesWithContentDescription(spoken).fetchSemanticsNodes().isEmpty()
+        compose.onAllNodes(onShelf(spoken)).fetchSemanticsNodes().isEmpty()
     }
 
     private val history = "The Gallic War, Julius Caesar, to buy"
@@ -61,7 +60,7 @@ class ShelfPageTest {
     @Test
     fun `the starter books stand on the shelf`() {
         waitForText("History")
-        compose.onNodeWithContentDescription(history).assertIsDisplayed()
+        compose.onNode(onShelf(history)).assertIsDisplayed()
         compose.onNodeWithText("Classics").assertIsDisplayed()
         compose.savePicture("shelf-fresh")
     }
@@ -73,7 +72,7 @@ class ShelfPageTest {
         waitUntilGone(history)
         compose.activityRule.scenario.recreate()
         waitForText("History")
-        compose.onNodeWithContentDescription(history).assertDoesNotExist()
+        compose.onNode(onShelf(history)).assertDoesNotExist()
         compose.onNodeWithText("History").performClick()
         waitForBook(history)
     }
@@ -81,12 +80,12 @@ class ShelfPageTest {
     @Test
     fun `one button closes and opens everything`() {
         waitForText("History")
-        compose.onNodeWithContentDescription("Close all shelves").performClick()
+        compose.onNode(onShelf("Close all shelves")).performClick()
         waitForBook("Open all shelves")
         waitUntilGone(history)
         compose.onNodeWithText("Strategy").assertIsDisplayed()
         compose.savePicture("shelf-closed")
-        compose.onNodeWithContentDescription("Open all shelves").performClick()
+        compose.onNode(onShelf("Open all shelves")).performClick()
         waitForBook(history)
     }
 
@@ -95,7 +94,7 @@ class ShelfPageTest {
         waitForText("History")
         compose.onNodeWithText("Covers").performClick()
         waitForText("Spines")
-        compose.onNodeWithContentDescription(history).assertIsDisplayed()
+        compose.onNode(onShelf(history)).assertIsDisplayed()
         compose.savePicture("covers-fresh")
     }
 
@@ -107,21 +106,21 @@ class ShelfPageTest {
         waitForBook("Atlas 1, to buy")
         // Far more than the row is wide, in both directions.
         repeat(6) {
-            compose.onAllNodesWithContentDescription("Atlas", substring = true).onFirst()
+            compose.onAllNodes(onShelf("Atlas", substring = true)).onFirst()
                 .performTouchInput { swipeLeft(startX = centerX, endX = centerX - 900f) }
             compose.waitForIdle()
         }
-        compose.onNodeWithContentDescription("Atlas 9, to buy").assertIsDisplayed()
+        compose.onNode(onShelf("Atlas 9, to buy")).assertIsDisplayed()
         compose.onNodeWithText("Shelf").assertIsSelected()
         repeat(6) {
-            compose.onAllNodesWithContentDescription("Atlas", substring = true).onFirst()
+            compose.onAllNodes(onShelf("Atlas", substring = true)).onFirst()
                 .performTouchInput { swipeRight(startX = centerX, endX = centerX + 900f) }
             compose.waitForIdle()
         }
         compose.onNodeWithText("Shelf").assertIsSelected()
 
         // A row that fits has nothing to scroll, so there the swipe changes the tab.
-        compose.onNodeWithContentDescription(history).performTouchInput { swipeLeft(startX = centerX, endX = centerX - 600f) }
+        compose.onNode(onShelf(history)).performTouchInput { swipeLeft(startX = centerX, endX = centerX - 600f) }
         compose.waitForIdle()
         compose.onNodeWithText("Add").assertIsSelected()
     }
@@ -141,9 +140,9 @@ class ShelfPageTest {
     @Test
     fun `series are read out with their gaps`() {
         drawSample("series-light", books = series)
-        compose.onNodeWithContentDescription("Lantern Street, English, 8 of 14 volumes, missing 6").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Lantern Street, Japanese, 3 of 14 volumes").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Iron Tide, 5 of 5 volumes").assertIsDisplayed()
+        compose.onNode(onShelf("Lantern Street, English, 8 of 14 volumes, missing 6")).assertIsDisplayed()
+        compose.onNode(onShelf("Lantern Street, Japanese, 3 of 14 volumes")).assertIsDisplayed()
+        compose.onNode(onShelf("Iron Tide, 5 of 5 volumes")).assertIsDisplayed()
         compose.onNodeWithText("EN 8 of 14, JA 3 of 14").assertIsDisplayed()
         compose.onNodeWithText("3 of 22").assertIsDisplayed()
         compose.onNodeWithText("Found volume 1 at a book fair.").assertIsDisplayed()
@@ -176,8 +175,8 @@ class ShelfPageTest {
         waitForBook(tide)
         // The new shelf stands above History, where the list had stopped.
         compose.onRoot().performTouchInput { swipeDown(startY = centerY, endY = bottom) }
-        compose.onNodeWithContentDescription(tide).assertIsDisplayed()
-        val long = compose.onNodeWithContentDescription("Long Runner", substring = true).assertIsDisplayed()
+        compose.onNode(onShelf(tide)).assertIsDisplayed()
+        val long = compose.onNode(onShelf("Long Runner", substring = true)).assertIsDisplayed()
         val width = compose.onRoot().fetchSemanticsNode().size.width
         fun end() = long.fetchSemanticsNode().let { it.positionInRoot.x + it.size.width }
         assertTrue("wider than the screen", end() > width)
@@ -190,7 +189,7 @@ class ShelfPageTest {
         compose.onNodeWithText("Shelf").assertIsSelected()
         compose.onNodeWithText("Iron Tide").performClick()
         waitUntilGone(tide)
-        compose.onNodeWithContentDescription("Long Runner", substring = true).assertIsDisplayed()
+        compose.onNode(onShelf("Long Runner", substring = true)).assertIsDisplayed()
         compose.savePicture("series-in-app")
     }
 

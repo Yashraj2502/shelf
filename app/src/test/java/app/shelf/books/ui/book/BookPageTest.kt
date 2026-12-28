@@ -26,8 +26,10 @@ import app.shelf.books.domain.Book
 import app.shelf.books.domain.BookDraft
 import app.shelf.books.domain.Volume
 import app.shelf.books.lookup.Answer
+import app.shelf.books.ui.onShelf
 import app.shelf.books.ui.savePicture
 import app.shelf.books.ui.theme.ShelfTheme
+import java.io.IOException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -40,7 +42,6 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.IOException
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -65,8 +66,8 @@ class BookPageTest {
     private val why = hasContentDescription("Why I want it") and hasSetTextAction()
 
     private fun open(spoken: String) {
-        waitFor(hasContentDescription(spoken) and hasClickAction())
-        compose.onNodeWithContentDescription(spoken).performClick()
+        waitFor(onShelf(spoken) and hasClickAction())
+        compose.onNode(onShelf(spoken)).performClick()
         waitForText("Remove")
     }
 
@@ -95,9 +96,9 @@ class BookPageTest {
         waitForText("Save changes")
         compose.onNodeWithText("Save changes").performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("Remove")).fetchSemanticsNodes().isEmpty() }
-        waitFor(hasContentDescription(gallicWar) and hasClickAction())
+        waitFor(onShelf(gallicWar) and hasClickAction())
         compose.waitForIdle()
-        compose.onNode(hasContentDescription(gallicWar) and hasClickAction()).assertIsDisplayed()
+        compose.onNode(onShelf(gallicWar) and hasClickAction()).assertIsDisplayed()
         compose.onNodeWithText("History").assertDoesNotExist()
         compose.savePicture("shelf-landed")
     }
@@ -219,8 +220,8 @@ class BookPageTest {
         runBlocking {
             container.books.add(Book(title = "Akira", category = "Akira", isSeries = true, volumesOut = 2, volumes = volumes))
         }
-        waitFor(hasContentDescription("Akira", substring = true) and hasClickAction())
-        compose.onNode(hasContentDescription("Akira", substring = true) and hasClickAction()).performClick()
+        waitFor(onShelf("Akira", substring = true) and hasClickAction())
+        compose.onNode(onShelf("Akira", substring = true) and hasClickAction()).performClick()
         waitForText("Volume 2 is not out yet")
         compose.savePicture("series-not-out")
         compose.onNodeWithContentDescription("A new volume came out").performScrollTo().performClick()

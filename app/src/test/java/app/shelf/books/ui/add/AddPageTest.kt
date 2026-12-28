@@ -35,7 +35,9 @@ import app.shelf.books.domain.Book
 import app.shelf.books.domain.Volume
 import app.shelf.books.domain.shelfKey
 import app.shelf.books.lookup.Answer
+import app.shelf.books.ui.onShelf
 import app.shelf.books.ui.savePicture
+import java.io.IOException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -49,7 +51,6 @@ import org.junit.rules.ExternalResource
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.IOException
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -131,9 +132,9 @@ class AddPageTest {
         waitForText("Saved to Unsorted")
         compose.onNodeWithText("Shelf").assertIsSelected()
         assertFalse(stored("Solaris").isOwned)
-        waitFor(hasContentDescription("Solaris, to buy"))
+        waitFor(onShelf("Solaris, to buy"))
         // Unsorted is the last shelf, so the list has scrolled down to it.
-        compose.onNode(hasContentDescription("Solaris, to buy") and hasClickAction()).assertIsDisplayed()
+        compose.onNode(onShelf("Solaris, to buy") and hasClickAction()).assertIsDisplayed()
         compose.savePicture("add-landed")
         assertNull(runBlocking { container.drafts.readNew() })
     }
@@ -167,7 +168,7 @@ class AddPageTest {
         waitForText("This starts a new shelf")
         save()
         waitForText("New shelf: Comics")
-        waitFor(hasContentDescription("Watchmen, to buy") and hasClickAction())
+        waitFor(onShelf("Watchmen, to buy") and hasClickAction())
         press("Undo")
         compose.waitUntil(5_000) { library().none { it.title == "Watchmen" } }
         // What I typed is back on Add.
@@ -247,9 +248,9 @@ class AddPageTest {
         assertEquals(listOf(false, true), library().filter { it.title.equals("emma", true) }.map { it.isGift }.sorted())
 
         val spoken = "emma, Jane Austen, gift to buy"
-        waitFor(hasContentDescription(spoken) and hasClickAction())
+        waitFor(onShelf(spoken) and hasClickAction())
         compose.waitForIdle()
-        compose.onNode(hasContentDescription(spoken) and hasClickAction()).performClick()
+        compose.onNode(onShelf(spoken) and hasClickAction()).performClick()
         waitForText("I bought the gift")
         press("I bought the gift")
         waitForText("Gift bought, off your list")
@@ -413,7 +414,7 @@ class AddPageTest {
         compose.waitUntil(5_000) { stored("Solaris").coverPath != null }
         assertEquals("Stanisław Lem" to 204, stored("Solaris").run { author to pageCount })
         assertEquals("one question, one picture", 2, web.asked.size)
-        waitFor(hasContentDescription("Solaris, Stanisław Lem, owned") and hasClickAction())
+        waitFor(onShelf("Solaris, Stanisław Lem, owned") and hasClickAction())
         compose.savePicture("add-with-cover")
     }
 

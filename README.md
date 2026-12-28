@@ -4,13 +4,14 @@
 
 A personal Android app that organises physical books, manga and light novels.
 
-Current version: **0.7** (early; no search and no backup yet)
+Current version: **0.8** (early; no backup yet)
 
 <p>
   <img src="docs/screenshots/shelf-spines.png" width="260" alt="The shelf with spines. All books are dashed outlines, because none have been bought yet.">
   <img src="docs/screenshots/shelf-covers.png" width="260" alt="The same shelf as a grid of covers.">
   <img src="docs/screenshots/book-page.png" width="260" alt="The page of a book to buy, with fields for the reason, a link and its shelf, and the button I bought it.">
   <img src="docs/screenshots/add-suggestions.png" width="260" alt="Typing akira on Add, with four suggestions from Open Library under the title.">
+  <img src="docs/screenshots/search-volume.png" width="260" alt="Searching for akira 4. The answer is: You don’t have volume 4, with a button to say I got it.">
   <img src="docs/screenshots/add-series.png" width="260" alt="Adding a series by hand, with the volumes I have written as 1-5,7.">
 </p>
 
@@ -30,7 +31,10 @@ Current version: **0.7** (early; no search and no backup yet)
 - Has a page for a series, with a grid of volumes to tick.
 - Closes and opens shelves, one by one or all together.
 - Remembers the view, the closed shelves and the place in the list, also after a restart.
-- Three tabs, Shelf, Add and Search. Switch by swiping or with the pill at the bottom. Search is still empty.
+- Finds books by title, author, category, sub-category and language as you type. Accents do not matter. "to buy" lists everything still to get.
+- Answers questions such as "lantern 6": whether you have that volume, and in which language. If not, one tap marks it as bought, and it can be undone.
+- Offers to add a book that it cannot find.
+- Three tabs, Shelf, Add and Search. Switch by swiping or with the pill at the bottom.
 - Light and dark, following the phone.
 - Starts with 26 books, all to buy, and fetches their covers the first time it is online.
 
@@ -38,7 +42,6 @@ Tried on a Pixel 7a with Android 16.
 
 ## Planned
 
-- Search that answers "do I have volume 6?"
 - Scanning barcodes, reading screenshots, and sharing links into the app
 - Real spines from a photo
 - Backup and restore
@@ -77,6 +80,7 @@ One module, `app`, with everything under `app/src/main/java/app/shelf/books`:
 | `ui` | The tabs, the pill, and the drawing of spines, volumes and covers |
 | `ui.shelf` | The Shelf tab |
 | `ui.add` | The Add tab |
+| `ui.search` | The Search tab |
 | `ui.book` | The page of a book or series, and saving it |
 | `ui.theme` | Colours, font and text sizes |
 
@@ -92,14 +96,14 @@ The app goes online only for these things:
 
 | When | What is sent | To whom |
 |---|---|---|
-| You type a title on Add and pause. Not for a title that is already in your library. | The title as typed | openlibrary.org |
+| You type a title on Add and pause, or bring one there from Search. Not for a title that is already in your library. | The title as typed | openlibrary.org |
 | You press "Look up cover and details" on a book's page | Its title and author | openlibrary.org |
 | You save a book you picked from the suggestions, or pick one on a book's page | The number of its cover | covers.openlibrary.org |
 | The first time the app is online, without asking | The cover numbers of the 26 starter books, one after the other. Books you removed are left out. | covers.openlibrary.org |
 
 Open Library is run by the Internet Archive and often passes the app on to archive.org for the picture. Like every website, they also see your internet address. Each request names the app and its version, and the contact address if you set one while building.
 
-Reasons, opinions, ratings, links and the rest of your library are never sent. If you tap Open next to a link you saved, your browser or another app opens that link.
+Searching your own books happens on the phone and sends nothing. Reasons, opinions, ratings, links and the rest of your library are never sent. If you tap Open next to a link you saved, your browser or another app opens that link.
 
 ## Backup and restore
 

@@ -9,7 +9,7 @@ plugins {
 
 // The one place to change the version. CLAUDE.md explains when to raise which part.
 val versionMajor = 0
-val versionMinor = 7
+val versionMinor = 8
 val versionFix = 0
 
 // Open Library asks who is calling. The address is private, so it is only in local.properties.

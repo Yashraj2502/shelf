@@ -45,12 +45,6 @@ sealed interface Lookup {
     }
 }
 
-/** One Latin letter or two could be anything. In Japanese, two characters can be a whole title. */
-fun isWorthAsking(title: String): Boolean {
-    val letters = title.filter { it.isLetterOrDigit() }
-    return letters.length >= if (letters.any { it.code > 0x2E7F }) 2 else 3
-}
-
 /** What the lookup found. I always choose, nothing is taken over by itself. */
 @Composable
 fun Suggestions(lookup: Lookup, onPick: (Found) -> Unit) {

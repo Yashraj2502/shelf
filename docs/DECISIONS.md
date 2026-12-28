@@ -10,5 +10,7 @@ Answers I gave after the spec was written. Where they differ from `SPEC.md` or `
 | 2026-12-28 | No emulator. My phone is a Pixel 7a with Android 16. It is connected, and each step is tried on it. |
 | 2026-12-28 | Shelf may use the internet permission, for the lookup only. |
 | 2026-12-28 | A book marked as mine by mistake can be put back with a quiet "I don't have it", and the last volume can be taken away if it is not out yet. |
+| 2026-12-28 | Open Library gets a contact address with each question. It is in `local.properties` and never in the repository. |
+| 2026-12-28 | AniList is left out, because its terms seem to forbid use in apps like this one. Open Library is the only source. |
 
 Note to the starter covers: the app has their cover numbers built in, so it sends only those numbers, not the titles and authors.

@@ -30,6 +30,12 @@ fun matchKey(title: String): String {
 
 fun sameTitle(a: String, b: String): Boolean = matchKey(a) == matchKey(b)
 
+/** One Latin letter or two could be anything. In Japanese, two characters can be a whole title. */
+fun isTelling(title: String): Boolean {
+    val letters = title.filter { it.isLetterOrDigit() }
+    return letters.length >= if (letters.any { it.code > 0x2E7F }) 2 else 3
+}
+
 /** What category and sub-category names are compared by. Only case and outer spaces are ignored. */
 fun shelfKey(name: String): String = simplify(name)
 
