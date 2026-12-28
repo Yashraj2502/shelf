@@ -2,7 +2,7 @@
 
 A personal Android app that organises physical books, manga and light novels.
 
-Current version: **0** (the starting point; there is no app to use yet)
+Current version: **0.0.1** (the starting point; there is no app to use yet)
 
 ## What it does today
 

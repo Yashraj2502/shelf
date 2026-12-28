@@ -6,16 +6,16 @@ plugins {
 // The one place to change the version. CLAUDE.md explains when to raise which part.
 val versionMajor = 0
 val versionMinor = 0
-val versionFix = 0
+val versionFix = 1
 
 android {
-    namespace = "com.example.mybooks"
+    namespace = "app.shelf.books"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.example.mybooks"
+        applicationId = "app.shelf.books"
         minSdk = 36
         targetSdk = 37
         versionCode = versionMajor * 10000 + versionMinor * 100 + versionFix + 1

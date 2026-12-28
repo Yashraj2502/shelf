@@ -1,4 +1,4 @@
-package com.example.mybooks.ui.theme
+package app.shelf.books.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

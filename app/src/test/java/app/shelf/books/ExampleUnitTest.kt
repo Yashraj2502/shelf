@@ -1,4 +1,4 @@
-package com.example.mybooks
+package app.shelf.books
 
 import org.junit.Test
 
