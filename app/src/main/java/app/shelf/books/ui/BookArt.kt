@@ -30,6 +30,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.TransformOrigin
@@ -37,6 +39,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
@@ -54,6 +57,7 @@ import app.shelf.books.R
 import app.shelf.books.domain.Book
 import app.shelf.books.domain.Spine
 import app.shelf.books.domain.authorSurname
+import app.shelf.books.domain.faded
 import app.shelf.books.ui.theme.BookTone
 import app.shelf.books.ui.theme.ShelfTheme
 import app.shelf.books.ui.theme.ShelfType
@@ -79,6 +83,24 @@ fun Book.tone(): BookTone {
     )
 }
 
+/** The same colours for something I do not have yet: pale, with the text of the page. */
+@Composable
+@ReadOnlyComposable
+fun BookTone.faded(): BookTone {
+    val colors = ShelfTheme.colors
+    fun pale(color: Color) = Color(faded(color.toArgb(), colors.background.toArgb()))
+    return BookTone(background = pale(background), text = colors.ink, wave = pale(wave), sun = pale(sun), deepWave = pale(deepWave))
+}
+
+/** How a book looks on the shelf: in full colour once I have it, and faded until then. */
+@Composable
+@ReadOnlyComposable
+fun Book.look(): BookTone = if (isOwned) tone() else tone().faded()
+
+/** A real cover in pale grey tones. */
+private val fadedCover = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0.25f) })
+private const val FADED_COVER = 0.32f
+
 /** What TalkBack reads for a book, such as "Emma, Jane Austen, owned". */
 @Composable
 fun Book.spoken(): String {
@@ -92,7 +114,7 @@ fun Book.spoken(): String {
     return listOf(title, author, state).filter { it.isNotEmpty() }.joinToString(", ")
 }
 
-/** A dashed outline with no fill: a book I still have to buy. The foot is open where it stands on a shelf. */
+/** The dashed edge of a book I still have to buy, so that colour is not the only sign. The foot is open where it stands on a shelf. */
 class DashedOutline(size: Size, corner: Float, openFoot: Boolean, density: Density) {
     private val stroke = with(density) {
         Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 2.dp.toPx())))
@@ -117,21 +139,24 @@ class DashedOutline(size: Size, corner: Float, openFoot: Boolean, density: Densi
 
 fun Modifier.dashedOutline(color: Color, corner: Dp, openFoot: Boolean) = drawWithCache {
     val outline = DashedOutline(size, corner.toPx(), openFoot, density = this)
-    onDrawBehind { outline.draw(this, color) }
+    onDrawWithContent {
+        drawContent()
+        outline.draw(this, color)
+    }
 }
 
 @Composable
 private fun Modifier.bookSurface(book: Book, corner: Dp, onShelf: Boolean): Modifier {
-    if (!book.isOwned) return dashedOutline(ShelfTheme.colors.dashes, corner, openFoot = onShelf)
     val foot = if (onShelf) 0.dp else corner
     val shape = RoundedCornerShape(topStart = corner, topEnd = corner, bottomStart = foot, bottomEnd = foot)
-    return clip(shape).background(book.tone().background)
+    val edge = if (book.isOwned) this else dashedOutline(ShelfTheme.colors.dashes, corner, openFoot = onShelf)
+    return edge.clip(shape).background(book.look().background)
 }
 
 @Composable
 fun BookSpine(spine: Spine, modifier: Modifier = Modifier) {
     val book = spine.book
-    val color = if (book.isOwned) book.tone().text else ShelfTheme.colors.ink
+    val color = book.look().text
     val spoken = book.spoken()
     Layout(
         modifier = modifier
@@ -194,24 +219,29 @@ fun BookCover(
     corner: Dp = 4.dp,
     onShelf: Boolean = false,
     padding: PaddingValues = PaddingValues(start = 9.dp, end = 4.dp, top = 11.dp, bottom = 11.dp),
-    /** On the shelf a book to buy is only an outline. Its page shows the real cover, to know it in a shop. */
+    /** On the shelf a book to buy is faded. Its page shows the cover as it is, to know it in a shop. */
     evenToBuy: Boolean = false,
 ) {
-    val picture = book.coverPath?.takeIf { book.isOwned || evenToBuy }
+    val picture = book.coverPath
+    val isFaded = !book.isOwned && !evenToBuy
     var missing by remember(picture) { mutableStateOf(false) }
     if (picture != null && !missing) {
         val lowerCorner = if (onShelf) 0.dp else corner
+        val colors = ShelfTheme.colors
         Box(
             modifier
                 .clearAndSetSemantics { contentDescription = spoken }
+                .then(if (isFaded) Modifier.dashedOutline(colors.dashes, corner, openFoot = onShelf) else Modifier)
                 .clip(RoundedCornerShape(corner, corner, lowerCorner, lowerCorner))
-                .background(book.tone().background),
+                .background(if (isFaded) colors.background else book.tone().background),
         ) {
             AsyncImage(
                 model = File(LocalContext.current.filesDir, picture),
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 onError = { missing = true },
+                alpha = if (isFaded) FADED_COVER else 1f,
+                colorFilter = if (isFaded) fadedCover else null,
                 modifier = Modifier.fillMaxSize(),
             )
             // A cover says who wrote it, but not how many volumes I have.
@@ -230,19 +260,18 @@ fun BookCover(
         }
         return
     }
-    val tone = book.tone()
-    val ink = ShelfTheme.colors.ink
+    val tone = book.look()
     Box(
         modifier
             .clearAndSetSemantics { contentDescription = spoken }
             .bookSurface(book, corner, onShelf)
-            .then(if (book.isOwned) Modifier.drawBehindArt(book.id, tone) else Modifier),
+            .drawBehindArt(book.id, tone),
     ) {
         Column(Modifier.fillMaxSize().padding(padding), verticalArrangement = Arrangement.SpaceBetween) {
             BasicText(
                 text = book.title,
                 style = titleStyle,
-                color = { if (book.isOwned) tone.text else ink },
+                color = { tone.text },
                 overflow = TextOverflow.Ellipsis,
                 autoSize = WholeWords(titleStyle.fontSize, smallestText()),
                 modifier = Modifier.weight(1f, fill = false),
@@ -250,7 +279,7 @@ fun BookCover(
             Text(
                 text = foot,
                 style = authorStyle,
-                color = if (book.isOwned) Color.White else ink,
+                color = if (book.isOwned) Color.White else tone.text,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -296,12 +325,7 @@ fun wave(width: Float, base: Float, rise: Float, length: Float, phase: Int) = Pa
 @Composable
 fun StripPiece(book: Book, modifier: Modifier = Modifier) {
     val dashes = ShelfTheme.colors.dashes
-    val color = book.tone().background
-    Box(
-        if (book.isOwned) {
-            modifier.drawBehind { drawRect(color) }
-        } else {
-            modifier.dashedOutline(dashes, corner = 0.dp, openFoot = true)
-        },
-    )
+    val color = book.look().background
+    val edge = if (book.isOwned) modifier else modifier.dashedOutline(dashes, corner = 0.dp, openFoot = true)
+    Box(edge.drawBehind { drawRect(color) })
 }

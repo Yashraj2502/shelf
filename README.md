@@ -4,10 +4,10 @@
 
 A personal Android app that organises physical books, manga and light novels.
 
-Current version: **0.10** (early; no backup yet)
+Current version: **0.11** (early; no backup yet)
 
 <p>
-  <img src="docs/screenshots/shelf-spines.png" width="260" alt="The shelf with spines. All books are dashed outlines, because none have been bought yet.">
+  <img src="docs/screenshots/shelf-spines.png" width="260" alt="The shelf with spines. All books are pale with a dashed edge, because none have been bought yet.">
   <img src="docs/screenshots/shelf-covers.png" width="260" alt="The same shelf as a grid of covers.">
   <img src="docs/screenshots/book-page.png" width="260" alt="The page of a book to buy, with fields for the reason, a link and its shelf, and the button I bought it.">
   <img src="docs/screenshots/add-suggestions.png" width="260" alt="Typing akira on Add, with four suggestions from Open Library under the title.">
@@ -17,7 +17,7 @@ Current version: **0.10** (early; no backup yet)
 
 ## What it does today
 
-- Shows the books on shelves by category and sub-category, A to Z, as spines or as covers. A dashed outline is a book to buy.
+- Shows the books on shelves by category and sub-category, A to Z, as spines or as covers. A book to buy is pale and nearly grey, with a dashed edge. It gets its full colour when you buy it.
 - Turns one book to show its cover, with the reason for wanting it, when a shelf has room.
 - Adds a book by hand. Only a title is needed. The reason, a link, the author, the shelf and the language are optional. What you typed is still there after the app is closed.
 - Adds a series with the volumes you have, written like `1-5, 7`.
@@ -27,7 +27,7 @@ Current version: **0.10** (early; no backup yet)
 - Looks up the cover and details of a saved book again when you ask for it on its page.
 - Gives a spine the main colour of its cover.
 - Warns as soon as you type a title you already own, collect or want to buy. A second copy can be saved as a gift, which leaves the list when bought.
-- Draws a series as a row of numbered volumes, with a dashed outline where one is missing and for the next one to buy. Two languages share a row.
+- Draws a series as a row of numbered volumes, pale with a dashed edge where one is missing and for the next one to buy. Two languages share a row.
 - Opens a page for each book, to change its title, author, reason, opinion, rating, link and shelf. Nothing is stored until you press Save, and an unfinished change is still there after the app is closed.
 - Marks a book as bought with one tap, and removes a book. Both can be undone for a few seconds. A book marked by mistake can go back on the list later.
 - Has a page for a series, with a grid of volumes to tick.

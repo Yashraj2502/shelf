@@ -101,13 +101,13 @@ See `01-shelf.png`, `02-manga.png`, `03-collapsed.png`, `04-covers.png`, `11-dar
 - If at least 78 dp is still free, turn one book **face-out** at the end of the row, 118 x 174 dp. Prefer one with a reason, then an owned one, then the best rated.
 - If at least 96 dp is free beside it, show its reason there in grey, like a staff note in a bookshop. If there is a small gap instead, let the last book lean on its neighbour by up to 8 degrees.
 
-**Books to buy** are dashed outlines with no fill. When I buy one, the colour fills in.
+**Books to buy** show their own cover, but faded: pale and nearly grey, with a dashed edge. Their spines have the faded colour of the cover. When I buy one, the full colour comes in. The page of a book always shows the real cover.
 
 **Series rows**
 
 - Heading: the series name, then the count, such as "3 of 22". With two languages: "EN 8 of 14, JA 3 of 14".
-- Volumes stand side by side, 20 to 30 dp wide and 144 dp high, numbered at the foot. One picture runs across all of them, so a missing volume leaves a hole in it.
-- Show volumes up to the highest I own, plus the next one. Missing ones are dashed.
+- Volumes stand side by side, 20 to 30 dp wide and 144 dp high, numbered at the foot. One picture runs across all of them, so a missing volume leaves a faded piece in it.
+- Show volumes up to the highest I own, plus the next one. Missing ones are faded, with a dashed edge.
 - Two languages stand in the same row, each with its name in small vertical text.
 - If there is room, show the reason beside the volumes.
 

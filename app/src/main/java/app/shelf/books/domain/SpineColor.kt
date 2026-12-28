@@ -44,6 +44,13 @@ fun mainColor(pixels: IntArray): Int {
 private fun average(colors: List<Int>) =
     rgb(colors.sumOf { it.red() } / colors.size, colors.sumOf { it.green() } / colors.size, colors.sumOf { it.blue() } / colors.size)
 
+/** The pale, greyish form of [color] for a book I do not have yet. [paper] is what it fades into. */
+fun faded(color: Int, paper: Int): Int {
+    val grey = (color.red() * 30 + color.green() * 59 + color.blue() * 11) / 100
+    fun part(of: (Int) -> Int) = ((of(color) + grey) / 2 * 32 + of(paper) * 68) / 100
+    return rgb(part { it.red() }, part { it.green() }, part { it.blue() })
+}
+
 /** Black or white text on [color]. A colour that suits neither is made a little darker. */
 fun spineColors(color: Int): SpineColors {
     var background = color or (0xFF shl 24)

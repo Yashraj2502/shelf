@@ -17,6 +17,16 @@ class SpineColorTest {
     }
 
     @Test
+    fun `the page's own text can be read on every faded colour`() {
+        val themes = listOf(0xFFFFFFFF to 0xFF17171A, 0xFF131315 to 0xFFF2F2F4)
+        for ((paper, ink) in themes) for (red in 0..255 step 15) for (green in 0..255 step 15) for (blue in 0..255 step 15) {
+            val faded = faded(red shl 16 or (green shl 8) or blue, color(paper))
+            assertTrue("$red $green $blue", contrast(faded, color(ink)) >= 4.5)
+        }
+        assertEquals("paper stays paper", color(0xFFFFFFFF), faded(color(0xFFFFFFFF), color(0xFFFFFFFF)))
+    }
+
+    @Test
     fun `a readable colour is kept as it is`() {
         assertEquals(color(0xFF2F4A9E), spineColors(color(0xFF2F4A9E)).background)
         assertEquals(color(0xFFE3B04B), spineColors(color(0xFFE3B04B)).background)

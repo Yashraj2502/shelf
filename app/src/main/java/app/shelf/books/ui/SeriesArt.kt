@@ -72,11 +72,12 @@ fun Book.spokenSeries(): String {
     ).joinToString(", ")
 }
 
-/** The volumes of one language: one picture across all of them, with a hole where a volume is missing. */
+/** The volumes of one language: one picture across all of them, faded where a volume is missing. */
 @Composable
 fun VolumesArt(run: VolumeRun, row: SeriesRow, modifier: Modifier = Modifier) {
     val book = run.book
     val tone = book.tone()
+    val faded = tone.faded()
     val dashes = ShelfTheme.colors.dashes
     val quiet = ShelfTheme.colors.secondary
     val spoken = book.spokenSeries()
@@ -116,15 +117,12 @@ fun VolumesArt(run: VolumeRun, row: SeriesRow, modifier: Modifier = Modifier) {
                     for (i in 0..<run.shown) {
                         val isOwned = i + 1 in owned
                         translate(left = start + i * step) {
-                            if (isOwned) {
-                                clipPath(spine) { picture.draw(this, i, tone) }
-                            } else {
-                                outline.draw(this, dashes)
-                            }
+                            clipPath(spine) { picture.draw(this, i, if (isOwned) tone else faded) }
+                            if (!isOwned) outline.draw(this, dashes)
                             val number = numbers[i]
                             drawText(
                                 number,
-                                color = if (isOwned) Color.White else quiet,
+                                color = if (isOwned) Color.White else faded.text,
                                 topLeft = Offset((width - number.size.width) / 2, size.height - foot - number.size.height),
                             )
                         }
@@ -155,8 +153,7 @@ private const val NUMBERED_VOLUMES = 16
 @Composable
 fun FullRun(book: Book, modifier: Modifier = Modifier) {
     val tone = book.tone()
-    val empty = ShelfTheme.colors.field
-    val quiet = ShelfTheme.colors.secondary
+    val faded = tone.faded()
     val plank = ShelfTheme.colors.shelfLine
     val texts = rememberTextMeasurer(cacheSize = 0)
     val count = book.volumesOut
@@ -181,11 +178,11 @@ fun FullRun(book: Book, modifier: Modifier = Modifier) {
                     for (i in 0..<count) {
                         val isOwned = i + 1 in owned
                         translate(left = i * step) {
-                            clipPath(spine) { if (isOwned) picture.draw(this, i, tone) else drawRect(empty, size = volume) }
+                            clipPath(spine) { picture.draw(this, i, if (isOwned) tone else faded) }
                             numbers.getOrNull(i)?.let {
                                 drawText(
                                     it,
-                                    color = if (isOwned) Color.White else quiet,
+                                    color = if (isOwned) Color.White else faded.text,
                                     topLeft = Offset((volume.width - it.size.width) / 2, volume.height - foot - it.size.height),
                                 )
                             }

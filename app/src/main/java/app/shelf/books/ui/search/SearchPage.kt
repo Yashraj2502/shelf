@@ -60,12 +60,12 @@ import app.shelf.books.ui.Note
 import app.shelf.books.ui.PlainTextField
 import app.shelf.books.ui.dashedOutline
 import app.shelf.books.ui.largeText
+import app.shelf.books.ui.look
 import app.shelf.books.ui.spoken
 import app.shelf.books.ui.spokenSeries
 import app.shelf.books.ui.theme.FixedColors
 import app.shelf.books.ui.theme.ShelfTheme
 import app.shelf.books.ui.theme.ShelfType
-import app.shelf.books.ui.tone
 import app.shelf.books.ui.volumesText
 import java.util.Locale
 import kotlinx.coroutines.flow.drop
@@ -288,12 +288,12 @@ private fun Tag(text: String, owned: Boolean) {
     )
 }
 
-/** The book in small: in its colour, or dashed when it is to buy. A series has a second one behind it. */
+/** The book in small: in its colour, or faded when it is to buy. A series has a second one behind it. */
 @Composable
 private fun Swatch(book: Book) {
     val colors = ShelfTheme.colors
     val shape = RoundedCornerShape(3.dp)
-    val color = book.tone().background
+    val color = book.look().background
     Box(
         Modifier
             .size(36.dp, 56.dp)
@@ -306,8 +306,7 @@ private fun Swatch(book: Book) {
                 drawRoundRect(colors.background, topLeft = Offset(step - gap, gap - step), size = size, cornerRadius = round)
                 drawRoundRect(colors.background, size = size, cornerRadius = round)
             }
-            .then(
-                if (book.isOwned) Modifier.background(color, shape) else Modifier.dashedOutline(colors.dashes, 3.dp, openFoot = false),
-            ),
+            .then(if (book.isOwned) Modifier else Modifier.dashedOutline(colors.dashes, 3.dp, openFoot = false))
+            .background(color, shape),
     )
 }
