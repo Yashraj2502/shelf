@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Book app prototype</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap">
+<style>
+html,body{margin:0;overscroll-behavior-x:none}
+.lt{--bg:#ffffff;--ink:#17171a;--soft:#f0f0f2;--sub:#5c5c62;--line:#e6e6ea;--bad:#b02c12;--plank:#c9c9cf;--blk:#2b2b31;--pill:rgba(255,255,255,.82);--pillon:#ececef;--fade:rgba(255,255,255,0);--foc:#1f3fbf;--dash:#9a9aa3}
+.dk{--bg:#131315;--ink:#f2f2f4;--soft:#26262a;--sub:#b3b3bb;--line:#2f2f34;--bad:#ff9a82;--plank:#3f3f47;--blk:#45454d;--pill:rgba(44,44,50,.84);--pillon:#45454d;--fade:rgba(19,19,21,0);--foc:#b9d3ee;--dash:#74747d}
+::placeholder{color:var(--sub);opacity:1}
+a{color:#17171a}a:hover{color:#44444a}
+button{cursor:pointer;transition:translate .16s,scale .16s}
+button:active{scale:.97}
+.spine:hover,.spine:active{translate:0 -10px;scale:1}
+:focus-visible{outline:3px solid var(--foc);outline-offset:2px}
+textarea,input{outline-offset:0}
+.in{animation:in .28s ease-out}
+@keyframes in{from{transform:translateY(14px)}to{transform:none}}
+.pop{animation:pop .3s ease-out}
+@keyframes pop{from{transform:scale(.86)}60%{transform:scale(1.04)}to{transform:none}}
+.bar{scrollbar-width:none}.bar::-webkit-scrollbar{display:none}
+@media (prefers-reduced-motion:reduce){.in,.pop{animation:none}button{transition:none}}
+</style>
+</helmet>
+<div data-root class="{{ theme }}" style="position: relative; width: 390px; height: 844px; box-sizing: border-box; background: var(--bg); color: var(--ink); font-family: Outfit, system-ui, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+
+<div data-tab style="position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column">
+<sc-if value="{{ isShelf }}" hint-placeholder-val="{{ true }}">
+<div style="position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--bg); transform: {{ posA }}">
+<div style="padding: 24px 20px 12px; display: flex; justify-content: space-between; align-items: center">
+<h1 style="margin: 0; font-size: 32px; line-height: 1.1; font-weight: 600">My books</h1>
+<div style="display: flex; margin-right: -12px">
+<button onClick="{{ toggleView }}" style="height: 44px; padding: 0 10px; border: 0; border-radius: 22px; background: none; font: 500 16px Outfit, sans-serif; color: var(--ink)">{{ viewLabel }}</button>
+<button onClick="{{ toggleAll }}" aria-label="{{ allLabel }}" style="width: 44px; height: 44px; padding: 0; border: 0; border-radius: 22px; background: none; color: var(--ink); display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{ allIcon }}"></path></svg></button>
+<button onClick="{{ goBackup }}" aria-label="Settings" style="width: 44px; height: 44px; padding: 0; border: 0; border-radius: 22px; background: none; color: var(--ink); display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h7M16 6h1M3 14h1M10 14h7"></path><circle cx="13" cy="6" r="2.500"></circle><circle cx="7" cy="14" r="2.500"></circle></svg></button>
+</div>
+</div>
+<div aria-hidden="true" style="position: relative; z-index: 2; height: 0"><div style="height: 14px; background: linear-gradient(var(--bg), var(--fade))"></div></div>
+<div data-sc class="bar" style="touch-action: pan-y; flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 6px {{ padR }} 112px 20px">
+<div class="in" style="display: flex; flex-direction: column; gap: 16px">
+<sc-for list="{{ rows }}" as="c" hint-placeholder-count="3">
+<div data-g="{{ c.name }}">
+<button onClick="{{ c.toggle }}" aria-expanded="{{ c.open }}" style="width: 100%; height: 44px; padding: 0; border: 0; background: none; color: var(--ink); text-align: left; font-family: Outfit, sans-serif; font-size: 19px; display: flex; align-items: center; gap: 7px; white-space: nowrap"><span style="font-weight: 600">{{ c.name }}</span><span style="flex: 1; font-size: 17px; color: var(--sub)">{{ c.n }}</span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none; transition: transform .2s; transform: {{ c.turn }}"><path d="M2.500 5 7 9.500 11.500 5"></path></svg></button>
+<sc-if value="{{ c.shut }}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" style="display: flex; gap: 2px; height: 14px; overflow: hidden"><sc-for list="{{ c.books }}" as="b" hint-placeholder-count="6"><span style="flex: {{ b.nat }} 1 0; box-sizing: border-box; border: {{ b.edge }}; border-bottom-width: 0; background: {{ b.bg }}"></span></sc-for></div><div style="height: 3px; background: var(--plank); border-radius: 2px"></div></sc-if>
+<sc-for list="{{ c.subs }}" as="s" hint-placeholder-count="1">
+<div style="padding-bottom: {{ s.pb }}">
+<sc-if value="{{ s.name }}" hint-placeholder-val="{{ false }}"><button onClick="{{ s.toggle }}" aria-expanded="{{ s.open }}" style="width: 100%; height: 44px; margin-top: -6px; padding: 0; border: 0; background: none; color: var(--sub); text-align: left; font: 500 16px Outfit, sans-serif; display: flex; align-items: center; gap: 7px; white-space: nowrap"><span>{{ s.name }}</span><span style="flex: 1">{{ s.n }}</span><svg aria-hidden="true" width="11" height="11" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none; transition: transform .2s; transform: {{ s.turn }}"><path d="M2.500 5 7 9.500 11.500 5"></path></svg></button></sc-if>
+<sc-if value="{{ s.has }}" hint-placeholder-val="{{ true }}">
+<div data-row class="bar in" style="margin-right: {{ bleed }}; padding-right: 20px; overflow-x: auto; display: flex; align-items: flex-end; gap: 2px; height: 194px">
+<sc-for list="{{ s.sp }}" as="b" hint-placeholder-count="6">
+<sc-if value="{{ b.one }}" hint-placeholder-val="{{ true }}">
+<button data-id="{{ b.id }}" class="spine" onClick="{{ b.open }}" aria-label="{{ b.aria }}" style="flex: none; width: {{ b.sw }}; height: {{ b.sh }}; margin-left: {{ b.gap }}; transform: {{ b.lean }}; transform-origin: 0 100%; box-sizing: border-box; padding: 11px 0 9px; border: {{ b.edge }}; border-bottom-width: 0; border-radius: 3px 3px 0 0; background: {{ b.bg }}; color: {{ b.fg }}; display: flex; align-items: center; justify-content: space-between; writing-mode: vertical-rl; white-space: nowrap; overflow: hidden; font: 600 {{ b.fs }}/1.1 Outfit, sans-serif"><span>{{ b.t }}</span><sc-if value="{{ b.sur }}" hint-placeholder-val="{{ true }}"><span style="font-weight: 400; font-size: 12px">{{ b.sur }}</span></sc-if></button>
+</sc-if>
+
+</sc-for>
+<sc-if value="{{ s.face }}" hint-placeholder-val="{{ false }}"><button data-id="{{ s.face.id }}" class="spine" onClick="{{ s.face.open }}" aria-label="{{ s.face.aria }}" style="position: relative; flex: none; width: 118px; height: 174px; margin-left: {{ s.faceGap }}; box-sizing: border-box; padding: 12px 10px; border: {{ s.face.edge }}; border-bottom-width: 0; border-radius: 4px 4px 0 0; overflow: hidden; background: {{ s.face.bg }}; color: {{ s.face.fg }}; text-align: left; font-family: Outfit, sans-serif; display: flex; flex-direction: column; justify-content: space-between"><svg aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 110 164" style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: {{ s.face.artO }}"><circle cx="74" cy="82" r="24" fill="{{ s.face.c1 }}"></circle><path d="{{ s.face.cd1 }}" fill="{{ s.face.c2 }}"></path><path d="{{ s.face.cd2 }}" fill="{{ s.face.c3 }}"></path></svg><span style="position: relative; font-size: 17px; line-height: 1.1; font-weight: 600">{{ s.face.t }}</span><span style="position: relative; font-size: 13px; line-height: 1.15; font-weight: 500; color: {{ s.face.nc }}">{{ s.face.a }}</span></button></sc-if>
+<sc-if value="{{ s.note }}" hint-placeholder-val="{{ false }}"><button onClick="{{ s.note.open }}" aria-label="{{ s.note.aria }}" style="flex: 1; min-width: 0; align-self: flex-end; padding: 0 0 14px 14px; border: 0; background: none; color: var(--sub); text-align: left; font: 400 17px/1.35 Outfit, sans-serif">{{ s.note.why }}</button></sc-if>
+</div>
+</sc-if>
+<sc-if value="{{ s.covers }}" hint-placeholder-val="{{ false }}">
+<div class="in" style="padding-bottom: 6px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px">
+<sc-for list="{{ s.books }}" as="b" hint-placeholder-count="3">
+<button onClick="{{ b.open }}" aria-label="{{ b.aria }}" style="position: relative; overflow: hidden; height: 164px; box-sizing: border-box; padding: 11px 9px; border: {{ b.edge }}; border-radius: 4px; background: {{ b.bg }}; color: {{ b.fg }}; text-align: left; font-family: Outfit, sans-serif; display: flex; flex-direction: column; justify-content: space-between">
+<svg aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 110 164" style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: {{ b.artO }}"><circle cx="74" cy="82" r="24" fill="{{ b.c1 }}"></circle><path d="{{ b.cd1 }}" fill="{{ b.c2 }}"></path><path d="{{ b.cd2 }}" fill="{{ b.c3 }}"></path></svg>
+<span style="position: relative; font-size: 16px; line-height: 1.1; font-weight: 600">{{ b.t }}</span><span style="position: relative; font-size: 13px; line-height: 1.15; font-weight: 500; color: {{ b.nc }}">{{ b.foot }}</span></button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ s.shut }}" hint-placeholder-val="{{ false }}">
+<div aria-hidden="true" style="display: flex; gap: 2px; height: 14px; overflow: hidden">
+<sc-for list="{{ s.books }}" as="b" hint-placeholder-count="6"><span style="flex: {{ b.nat }} 1 0; box-sizing: border-box; border: {{ b.edge }}; border-bottom-width: 0; background: {{ b.bg }}"></span></sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ s.plank }}" hint-placeholder-val="{{ true }}"><div style="height: 3px; background: var(--plank); border-radius: 2px"></div></sc-if>
+<sc-for list="{{ s.series }}" as="t" hint-placeholder-count="1">
+<div style="padding-top: {{ t.pt }}">
+<button onClick="{{ t.toggle }}" aria-expanded="{{ t.open }}" style="width: 100%; height: 44px; padding: 0; border: 0; background: none; color: var(--ink); text-align: left; font: 500 17px Outfit, sans-serif; display: flex; align-items: center; gap: 8px; white-space: nowrap"><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis">{{ t.name }}</span><span style="flex: 1; font-size: 15px; font-weight: 400; color: var(--sub)">{{ t.count }}</span><svg aria-hidden="true" width="11" height="11" viewBox="0 0 14 14" fill="none" stroke="var(--sub)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none; transition: transform .2s; transform: {{ t.turn }}"><path d="M2.500 5 7 9.500 11.500 5"></path></svg></button>
+<sc-if value="{{ t.open }}" hint-placeholder-val="{{ true }}"><div data-row class="bar in" style="margin-right: {{ bleed }}; padding: 8px 20px 0 0; overflow-x: auto; display: flex; align-items: flex-end; gap: 6px; height: 156px; box-sizing: border-box">
+<sc-for list="{{ t.books }}" as="b" hint-placeholder-count="1"><button data-id="{{ b.id }}" class="spine" onClick="{{ b.open }}" aria-label="{{ b.aria }}" style="flex: none; padding: 0; border: 0; background: none; display: flex; align-items: flex-end; gap: 1px"><sc-if value="{{ b.label }}" hint-placeholder-val="{{ false }}"><span style="align-self: stretch; width: 24px; padding: 6px 0; box-sizing: border-box; color: var(--sub); writing-mode: vertical-rl; transform: rotate(180deg); text-align: left; font: 500 14px/1 Outfit, sans-serif">{{ b.label }}</span></sc-if><sc-for list="{{ b.run }}" as="v" hint-placeholder-count="6"><span style="position: relative; flex: none; width: {{ v.w }}; height: {{ v.h }}; box-sizing: border-box; border: {{ v.bd }}; border-bottom-width: 0; border-radius: 2px 2px 0 0; overflow: hidden; background: {{ v.bg }}; color: {{ v.fg }}"><sc-if value="{{ v.on }}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" preserveAspectRatio="none" viewBox="{{ v.vb }}" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%"><ellipse cx="{{ v.cx }}" cy="44" rx="{{ v.rx }}" ry="27" fill="{{ v.c1 }}"></ellipse><path d="{{ v.d1 }}" fill="{{ v.c2 }}"></path><path d="{{ v.d2 }}" fill="{{ v.c3 }}"></path></svg></sc-if><span style="position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font: 600 13px/1 Outfit, sans-serif; color: {{ v.nc }}">{{ v.n }}</span></span></sc-for></button></sc-for>
+<sc-if value="{{ t.note }}" hint-placeholder-val="{{ false }}"><button onClick="{{ t.note.open }}" aria-label="{{ t.note.aria }}" style="flex: 1; min-width: 0; align-self: flex-end; padding: 0 0 10px 10px; border: 0; background: none; color: var(--sub); text-align: left; font: 400 16px/1.35 Outfit, sans-serif">{{ t.note.why }}</button></sc-if>
+</div></sc-if>
+<sc-if value="{{ t.shut }}" hint-placeholder-val="{{ false }}"><div aria-hidden="true" style="display: flex; gap: 2px; height: 12px"><sc-for list="{{ t.books }}" as="b" hint-placeholder-count="1"><span style="flex: {{ b.nat }} 1 0; box-sizing: border-box; border: {{ b.edge }}; border-bottom-width: 0; background: {{ b.bg }}"></span></sc-for></div></sc-if>
+<div style="height: 3px; background: var(--plank); border-radius: 2px"></div>
+</div>
+</sc-for>
+</div>
+</sc-for>
+</div>
+</sc-for>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isSearch }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--bg); transform: {{ posB }}">
+<div style="padding: 24px 20px 10px; display: flex; flex-direction: column; gap: 14px">
+<label for="q" style="font-size: 32px; line-height: 1.1; font-weight: 600">Do I have it?</label>
+<input id="q" type="text" autocomplete="off" value="{{ q }}" onChange="{{ setQ }}" placeholder="Title, &quot;to buy&quot;, or Lantern 6" style="box-sizing: border-box; width: 100%; height: 54px; padding: 0 16px; border: 2px solid var(--ink); border-radius: 12px; background: var(--bg); font: 400 18px Outfit, sans-serif; color: var(--ink)">
+</div>
+<div class="bar" style="flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; padding: 0 20px 112px">
+<sc-if value="{{ volAns }}" hint-placeholder-val="{{ false }}"><div class="pop" style="margin: 8px 0 10px; padding: 20px; border-radius: 18px; background: {{ volAns.bg }}; color: {{ volAns.fg }}; display: flex; flex-direction: column; gap: 8px"><span style="font-size: 25px; line-height: 1.12; font-weight: 600">{{ volAns.head }}</span><span style="font-size: 16px; line-height: 1.4">{{ volAns.body }}</span><sc-if value="{{ volAns.act }}" hint-placeholder-val="{{ false }}"><button onClick="{{ volAns.act }}" style="margin-top: 6px; height: 48px; border: 0; border-radius: 24px; background: #17171a; color: #ffffff; font: 600 16px Outfit, sans-serif">{{ volAns.btn }}</button></sc-if></div></sc-if>
+<sc-for list="{{ results }}" as="b" hint-placeholder-count="5">
+<button onClick="{{ b.open }}" style="width: 100%; min-height: 72px; padding: 8px 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); text-align: left; font-family: Outfit, sans-serif; display: flex; align-items: center; gap: 14px">
+<span aria-hidden="true" style="flex: none; width: 36px; height: 56px; box-sizing: border-box; border: {{ b.edge }}; border-radius: 3px; background: {{ b.bg }}; box-shadow: {{ b.pile }}"></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 17px; line-height: 1.2; font-weight: 600">{{ b.t }}</span><span style="font-size: 15px; color: var(--sub)">{{ b.line }}</span></span>
+<span style="flex: none; padding: {{ b.tp }}; border-radius: 14px; border: 1.5px solid {{ b.tb }}; font-size: 15px; font-weight: 600; color: {{ b.tc }}">{{ b.tag }}</span>
+</button>
+</sc-for>
+<sc-if value="{{ noResults }}" hint-placeholder-val="{{ false }}">
+<div class="pop" style="margin-top: 8px; padding: 22px 20px; border-radius: 18px; background: #e3b04b; color: #17171a; display: flex; flex-direction: column; gap: 14px">
+<span style="font-size: 24px; line-height: 1.15; font-weight: 600">Not in your books</span>
+<span style="font-size: 16px; line-height: 1.4">You don't own it and you haven't saved it to buy.</span>
+<button onClick="{{ addFromSearch }}" style="height: 48px; border: 0; border-radius: 24px; background: #17171a; color: #ffffff; font: 600 16px Outfit, sans-serif">Add this book</button>
+</div>
+</sc-if>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isBook }}" hint-placeholder-val="{{ false }}">
+<div class="bar" style="flex: 1; min-height: 0; overflow-y: auto">
+<div style="padding: 14px 20px 0; display: flex; justify-content: space-between; align-items: center">
+<button onClick="{{ back }}" style="height: 44px; padding: 0; border: 0; background: none; font: 600 16px Outfit, sans-serif; color: var(--ink)">Back</button>
+<button onClick="{{ remove }}" style="height: 44px; padding: 0; border: 0; background: none; font: 500 16px Outfit, sans-serif; color: var(--bad)">Remove</button>
+</div>
+<div style="padding: 8px 20px 24px; display: flex; flex-direction: column; gap: 20px">
+<sc-if value="{{ bk.one }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; gap: 18px">
+<div class="pop" style="position: relative; overflow: hidden; flex: none; width: 138px; height: 206px; box-sizing: border-box; padding: 14px 12px; border: {{ bk.edge }}; border-radius: 5px; background: {{ bk.bg }}; color: {{ bk.fg }}; display: flex; flex-direction: column; justify-content: space-between"><svg aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 110 164" style="position: absolute; inset: 0; width: 100%; height: 100%; opacity: {{ bk.artO }}"><circle cx="74" cy="82" r="24" fill="{{ bk.c1 }}"></circle><path d="{{ bk.cd1 }}" fill="{{ bk.c2 }}"></path><path d="{{ bk.cd2 }}" fill="{{ bk.c3 }}"></path></svg><span style="position: relative; font-size: 18px; line-height: 1.1; font-weight: 600">{{ bk.t }}</span><span style="position: relative; font-size: 14px; line-height: 1.15; font-weight: 500; color: {{ bk.nc }}">{{ bk.a }}</span></div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between">
+<div style="display: flex; flex-direction: column; gap: 6px"><h1 style="margin: 0; font-size: 26px; line-height: 1.08; font-weight: 600">{{ bk.t }}</h1><span style="font-size: 16px; line-height: 1.3; color: var(--sub)">{{ bk.a }}</span></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><sc-if value="{{ bk.notOwn }}" hint-placeholder-val="{{ false }}"><span style="align-self: flex-start; padding: 5px 12px; border-radius: 14px; border: 1.5px solid var(--ink); font-size: 14px; font-weight: 600; background: {{ bk.tagBg }}; color: {{ bk.tagFg }}">{{ bk.tag }}</span></sc-if><sc-if value="{{ bk.own }}" hint-placeholder-val="{{ true }}"><div style="margin-left: -4px; display: flex; align-items: center"><sc-for list="{{ stars }}" as="s" hint-placeholder-count="5"><button onClick="{{ s.pick }}" aria-label="{{ s.label }}" aria-pressed="{{ s.on }}" style="width: 38px; height: 44px; padding: 0; border: 0; background: none; color: var(--ink); display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="{{ s.fill }}" stroke="currentColor" stroke-width="1.400" stroke-linejoin="round"><path d="M12 2.800l2.800 5.900 6.400.8-4.700 4.400 1.200 6.400L12 17.200l-5.700 3.100 1.200-6.400L2.800 9.500l6.400-.8z"></path></svg></button></sc-for></div><span style="margin-top: -6px; font-size: 15px; color: var(--sub)">{{ rateText }}</span></sc-if></div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ bk.vols }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 12px"><div style="min-width: 0; display: flex; flex-direction: column; gap: 5px"><h1 style="margin: 0; font-size: 28px; line-height: 1.08; font-weight: 600">{{ bk.t }}</h1><span style="font-size: 16px; color: var(--sub)">{{ bk.a }}</span></div></div>
+<sc-if value="{{ langs }}" hint-placeholder-val="{{ false }}"><div style="display: flex; gap: 8px"><sc-for list="{{ langs }}" as="l" hint-placeholder-count="2"><button onClick="{{ l.go }}" aria-pressed="{{ l.on }}" style="height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: {{ l.bg }}; color: {{ l.fg }}; font: 600 16px Outfit, sans-serif">{{ l.name }}</button></sc-for></div></sc-if>
+<div class="pop"><div style="display: flex; align-items: flex-end; gap: 1px; height: 158px"><sc-for list="{{ bigRun }}" as="v" hint-placeholder-count="6"><span style="position: relative; flex: none; width: {{ v.w }}; height: {{ v.h }}; box-sizing: border-box; border: {{ v.bd }}; border-bottom-width: 0; border-radius: 2px 2px 0 0; overflow: hidden; background: {{ v.bg }}; color: {{ v.fg }}"><sc-if value="{{ v.on }}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" preserveAspectRatio="none" viewBox="{{ v.vb }}" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%"><ellipse cx="{{ v.cx }}" cy="44" rx="{{ v.rx }}" ry="27" fill="{{ v.c1 }}"></ellipse><path d="{{ v.d1 }}" fill="{{ v.c2 }}"></path><path d="{{ v.d2 }}" fill="{{ v.c3 }}"></path></svg></sc-if><span style="position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font: 600 13px/1 Outfit, sans-serif; color: {{ v.nc }}">{{ v.n }}</span></span></sc-for></div><div style="height: 3px; background: var(--plank); border-radius: 2px"></div></div>
+<div style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 18px; font-weight: 600">{{ bk.prog }}</span></div>
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px"><sc-for list="{{ volGrid }}" as="v" hint-placeholder-count="12"><button onClick="{{ v.tap }}" aria-pressed="{{ v.on }}" aria-label="{{ v.aria }}" style="height: 45px; padding: 0; border: {{ v.bd }}; border-radius: 9px; background: {{ v.bg }}; color: {{ v.fg }}; font: 600 16px Outfit, sans-serif">{{ v.n }}</button></sc-for><button onClick="{{ moreVol }}" aria-label="A new volume came out" style="height: 45px; padding: 0; border: 0; border-radius: 9px; background: var(--soft); color: var(--ink); font: 600 15px Outfit, sans-serif">+ new</button></div><sc-if value="{{ bk.own }}" hint-placeholder-val="{{ true }}"><div style="margin-left: -4px; display: flex; align-items: center"><sc-for list="{{ stars }}" as="s" hint-placeholder-count="5"><button onClick="{{ s.pick }}" aria-label="{{ s.label }}" aria-pressed="{{ s.on }}" style="width: 38px; height: 44px; padding: 0; border: 0; background: none; color: var(--ink); display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="{{ s.fill }}" stroke="currentColor" stroke-width="1.400" stroke-linejoin="round"><path d="M12 2.800l2.800 5.900 6.400.8-4.700 4.400 1.200 6.400L12 17.200l-5.700 3.100 1.200-6.400L2.800 9.500l6.400-.8z"></path></svg></button></sc-for></div></sc-if>
+</sc-if>
+<div style="flex: none; display: flex; flex-direction: column; gap: 6px"><label for="why" style="font-size: 15px; font-weight: 600">{{ whyLabel }}</label><textarea id="why" value="{{ bk.why }}" onChange="{{ setWhy }}" placeholder="What made you want it?" style="box-sizing: border-box; width: 100%; height: 98px; resize: none; padding: 12px 14px; border: 0; border-radius: 12px; background: var(--soft); font: 400 17px/1.4 Outfit, sans-serif; color: var(--ink)"></textarea></div>
+<sc-if value="{{ bk.own }}" hint-placeholder-val="{{ true }}"><div style="flex: none; display: flex; flex-direction: column; gap: 6px"><label for="op" style="font-size: 15px; font-weight: 600">My opinion (optional)</label><textarea id="op" value="{{ bk.op }}" onChange="{{ setOp }}" placeholder="A line is enough" style="box-sizing: border-box; width: 100%; height: 98px; resize: none; padding: 12px 14px; border: 0; border-radius: 12px; background: var(--soft); font: 400 17px/1.4 Outfit, sans-serif; color: var(--ink)"></textarea></div></sc-if>
+<div style="flex: none; display: flex; flex-direction: column; gap: 6px"><label for="bl" style="font-size: 15px; font-weight: 600">Reel or post link</label><div style="display: flex; gap: 8px"><input id="bl" type="text" autocomplete="off" value="{{ bk.link }}" onChange="{{ setLink }}" placeholder="Paste a link" style="box-sizing: border-box; width: 100%; height: 50px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--soft); font: 400 16px Outfit, sans-serif; color: var(--ink); flex: 1; min-width: 0"><sc-if value="{{ bk.link }}" hint-placeholder-val="{{ true }}"><button onClick="{{ openLink }}" style="flex: none; height: 50px; padding: 0 20px; border: 0; border-radius: 12px; background: #b5cce3; color: #17171a; font: 600 16px Outfit, sans-serif">Open</button></sc-if></div></div>
+<div style="flex: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px"><div style="min-width: 0; display: flex; flex-direction: column; gap: 6px"><label for="bc" style="font-size: 15px; font-weight: 600">Category</label><input id="bc" type="text" autocomplete="off" value="{{ bk.cat }}" onChange="{{ setBCat }}" placeholder="Unsorted" style="box-sizing: border-box; width: 100%; height: 50px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--soft); font: 400 16px Outfit, sans-serif; color: var(--ink)"></div><div style="min-width: 0; display: flex; flex-direction: column; gap: 6px"><label for="bs" style="font-size: 15px; font-weight: 600">Sub-category</label><input id="bs" type="text" autocomplete="off" value="{{ bk.sub }}" onChange="{{ setBSub }}" placeholder="None" style="box-sizing: border-box; width: 100%; height: 50px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--soft); font: 400 16px Outfit, sans-serif; color: var(--ink)"></div><div style="min-width: 0; display: flex; flex-direction: column; gap: 6px"><label for="bg" style="font-size: 15px; font-weight: 600">Language</label><input id="bg" type="text" autocomplete="off" value="{{ bk.lang }}" onChange="{{ setBLang }}" placeholder="Any" style="box-sizing: border-box; width: 100%; height: 50px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--soft); font: 400 16px Outfit, sans-serif; color: var(--ink)"></div><div style="flex: none; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 15px; font-weight: 600">Spine</span><button onClick="{{ goSpine }}" style="height: 50px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--soft); color: var(--ink); text-align: left; font: 500 16px Outfit, sans-serif">{{ spineLabel }}</button></div></div>
+</div>
+</div>
+<div style="padding: 10px 20px 20px">
+<sc-if value="{{ ask }}" hint-placeholder-val="{{ false }}"><div class="pop" style="display: flex; flex-direction: column; gap: 10px"><span role="alert" style="text-align: center; font-size: 17px; font-weight: 600">You have unsaved changes</span><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px"><button onClick="{{ discard }}" style="height: 56px; border: 0; border-radius: 28px; font: 600 18px Outfit, sans-serif; background: var(--soft); color: var(--ink)">Discard</button><button onClick="{{ saveLeave }}" style="height: 56px; border: 0; border-radius: 28px; font: 600 18px Outfit, sans-serif; background: var(--ink); color: var(--bg)">Save</button></div></div></sc-if>
+<sc-if value="{{ bar }}" hint-placeholder-val="{{ true }}"><button onClick="{{ bar.act }}" disabled="{{ bar.off }}" style="width: 100%; height: 56px; border: 0; border-radius: 28px; font: 600 18px Outfit, sans-serif; background: {{ bar.bg }}; color: {{ bar.fg }}; transition: background .25s, color .25s; display: flex; align-items: center; justify-content: center; gap: 9px"><sc-if value="{{ bar.tick }}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" class="pop" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.500 8.500 15 16 6"></path></svg></sc-if>{{ bar.label }}</button></sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ isAdd }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--bg); transform: {{ posC }}">
+<div style="min-height: 44px; padding: 20px 20px 8px; display: flex; justify-content: space-between; align-items: center">
+<h1 style="margin: 0; font-size: 32px; line-height: 1.1; font-weight: 600">Add a book</h1>
+<sc-if value="{{ typing }}" hint-placeholder-val="{{ false }}"><button onClick="{{ cancelAdd }}" style="height: 44px; padding: 0; border: 0; background: none; font: 600 16px Outfit, sans-serif; color: var(--ink)">Cancel</button></sc-if>
+</div>
+<div class="bar" style="flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; padding: 6px 20px {{ addPad }}; display: flex; flex-direction: column; gap: 20px">
+<div style="flex: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px"><button onClick="{{ goScan }}" style="height: 100px; padding: 14px 16px; border: 0; border-radius: 16px; background: #e3b04b; color: #17171a; font: 600 17px Outfit, sans-serif; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6v18M9 6v18M14 6v18M17.500 6v18M22 6v18M26 6v18"></path></svg>Scan barcode</button><button onClick="{{ goImport }}" style="height: 100px; padding: 14px 16px; border: 0; border-radius: 16px; background: #b5cce3; color: #17171a; font: 600 17px Outfit, sans-serif; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4h14v18H10zM10 8H6v18h14v-4"></path></svg>Read screenshots</button></div>
+<div style="flex: none; display: flex; flex-direction: column; gap: 6px">
+<label for="nt" style="font-size: 15px; font-weight: 600">Title</label>
+<input id="nt" type="text" autocomplete="off" value="{{ f.t }}" onChange="{{ setT }}" placeholder="Try Moon Courier or Emma" style="box-sizing: border-box; width: 100%; height: 52px; padding: 0 14px; border: 1.5px solid var(--ink); border-radius: 12px; background: var(--bg); font: 400 17px Outfit, sans-serif; color: var(--ink)">
+<sc-for list="{{ sugg }}" as="g" hint-placeholder-count="0">
+<button onClick="{{ g.pick }}" style="min-height: 48px; padding: 6px 14px; border: 0; border-radius: 12px; background: var(--soft); color: var(--ink); text-align: left; font: 500 16px Outfit, sans-serif">{{ g.label }}</button>
+</sc-for>
+<sc-if value="{{ found }}" hint-placeholder-val="{{ false }}"><span style="font-size: 15px; color: var(--sub)">{{ found }}</span></sc-if>
+</div>
+<sc-if value="{{ dup }}" hint-placeholder-val="{{ false }}">
+<div class="pop" style="flex: none; padding: 16px; border-radius: 14px; background: #b24b35; color: #ffffff; display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 20px; line-height: 1.15; font-weight: 600">{{ dupText }}</span><span style="font-size: 16px; line-height: 1.35">In another language? Fill in Language below.</span>
+<button onClick="{{ dupAct }}" style="height: 48px; border: 0; border-radius: 24px; background: #ffffff; color: #17171a; font: 600 16px Outfit, sans-serif">{{ giftLabel }}</button>
+</div>
+</sc-if>
+<div style="flex: none; display: flex; flex-direction: column; gap: 6px;"><button onClick="{{ toggleSer }}" aria-pressed="{{ swSer.on }}" style="flex: none; width: 100%; height: 48px; padding: 0; border: 0; background: none; color: var(--ink); text-align: left; font: 500 17px Outfit, sans-serif; display: flex; align-items: center; justify-content: space-between"><span>Series with volumes</span><span aria-hidden="true" style="flex: none; box-sizing: border-box; width: 56px; height: 32px; padding: 4px; border-radius: 16px; background: {{ swSer.bg }}; transition: background .2s"><span style="display: block; width: 24px; height: 24px; border-radius: 12px; background: var(--bg); transform: {{ swSer.x }}; transition: transform .2s"></span></span></button>
+<sc-if value="{{ serOn }}" hint-placeholder-val="{{ false }}"><div style="display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 12px"><div style="flex: none; display: flex; flex-direction: column; gap: 6px"><label for="nv" style="font-size: 15px; font-weight: 600">Volumes I have</label><input id="nv" type="text" autocomplete="off" value="{{ f.have }}" onChange="{{ setHave }}" placeholder="1-5, 7 or none" style="box-sizing: border-box; width: 100%; height: 50px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--soft); font: 400 16px Outfit, sans-serif; color: var(--ink)"></div><div style="flex: none; display: flex; flex-direction: column; gap: 6px"><label for="no" style="font-size: 15px; font-weight: 600">Out so far</label><input id="no" type="text" autocomplete="off" value="{{ outV }}" onChange="{{ setOut }}" placeholder="12" style="box-sizing: border-box; width: 100%; height: 50px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--soft); font: 400 16px Outfit, sans-serif; color: var(--ink)"></div></div><sc-if value="{{ volErr }}" hint-placeholder-val="{{ false }}"><span role="alert" style="font-size: 15px; line-height: 1.35; color: var(--bad)">Write volumes as numbers, like 1-5, 7. Leave it empty if you have none yet.</span></sc-if></sc-if>
+<sc-if value="{{ serOff }}" hint-placeholder-val="{{ true }}"><button onClick="{{ toggleHave }}" aria-pressed="{{ swHave.on }}" style="flex: none; width: 100%; height: 48px; padding: 0; border: 0; background: none; color: var(--ink); text-align: left; font: 500 17px Outfit, sans-serif; display: flex; align-items: center; justify-content: space-between"><span>I already have it</span><span aria-hidden="true" style="flex: none; box-sizing: border-box; width: 56px; height: 32px; padding: 4px; border-radius: 16px; background: {{ swHave.bg }}; transition: background .2s"><span style="display: block; width: 24px; height: 24px; border-radius: 12px; background: var(--bg); transform: {{ swHave.x }}; transition: transform .2s"></span></span></button></sc-if></div>
+
+<div style="flex: none; display: flex; flex-direction: column; gap: 6px">
+<label for="nw" style="font-size: 15px; font-weight: 600">Why this book?</label>
+<textarea id="nw" rows="2" value="{{ f.why }}" onChange="{{ setNW }}" placeholder="Optional, but future you will thank you" style="box-sizing: border-box; width: 100%; height: 92px; resize: none; padding: 12px 14px; border: 0; border-radius: 12px; background: var(--soft); font: 400 17px/1.4 Outfit, sans-serif; color: var(--ink)"></textarea>
+</div>
+<div style="flex: none; display: flex; flex-direction: column; gap: 6px">
+<label for="nl" style="font-size: 15px; font-weight: 600">Reel or post link</label>
+<input id="nl" type="text" autocomplete="off" value="{{ f.link }}" onChange="{{ setL }}" placeholder="Filled in when you share a reel" style="box-sizing: border-box; width: 100%; height: 50px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--soft); font: 400 16px Outfit, sans-serif; color: var(--ink)">
+</div>
+<div style="flex: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px"><div style="min-width: 0; display: flex; flex-direction: column; gap: 6px"><label for="nc" style="font-size: 15px; font-weight: 600">Category</label><input id="nc" type="text" autocomplete="off" value="{{ catValue }}" onChange="{{ setCat }}" placeholder="From the book" style="box-sizing: border-box; width: 100%; height: 50px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--soft); font: 400 16px Outfit, sans-serif; color: var(--ink)"></div><div style="min-width: 0; display: flex; flex-direction: column; gap: 6px"><label for="ns" style="font-size: 15px; font-weight: 600">Sub-category</label><input id="ns" type="text" autocomplete="off" value="{{ subValue }}" onChange="{{ setSub }}" placeholder="Optional" style="box-sizing: border-box; width: 100%; height: 50px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--soft); font: 400 16px Outfit, sans-serif; color: var(--ink)"></div></div><sc-if value="{{ catNote }}" hint-placeholder-val="{{ false }}"><span style="flex: none; margin-top: -12px; font-size: 15px; color: var(--sub)">{{ catNote }}</span></sc-if>
+<div style="flex: none"><div style="min-width: 0; display: flex; flex-direction: column; gap: 6px"><label for="ng" style="font-size: 15px; font-weight: 600">Language</label><input id="ng" type="text" autocomplete="off" value="{{ f.lang }}" onChange="{{ setLang }}" placeholder="Only if you own it in more than one" style="box-sizing: border-box; width: 100%; height: 50px; padding: 0 14px; border: 0; border-radius: 12px; background: var(--soft); font: 400 16px Outfit, sans-serif; color: var(--ink)"></div></div>
+</div>
+<sc-if value="{{ typing }}" hint-placeholder-val="{{ false }}"><div style="padding: 10px 20px 20px"><button onClick="{{ saveBook }}" disabled="{{ saveOff }}" style="width: 100%; height: 56px; border: 0; border-radius: 28px; background: var(--ink); color: var(--bg); font: 600 18px Outfit, sans-serif; opacity: {{ saveDim }}">{{ saveLabel }}</button></div></sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ isScan }}" hint-placeholder-val="{{ false }}">
+<div style="flex: 1; min-height: 0; background: #17171a; color: #ffffff; display: flex; flex-direction: column">
+<div style="padding: 20px; display: flex; justify-content: space-between; align-items: center">
+<h1 style="margin: 0; font-size: 28px; line-height: 1.1; font-weight: 600">Scan books</h1>
+<button onClick="{{ goShelf }}" style="height: 44px; padding: 0; border: 0; background: none; font: 600 16px Outfit, sans-serif; color: #ffffff">Done</button>
+</div>
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 0 20px">
+<button onClick="{{ scan }}" aria-label="Scan the next sample book" style="width: 300px; height: 190px; border: 3px solid #e3b04b; border-radius: 20px; background: #2c2c31; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="190" height="96" viewBox="0 0 190 96" fill="#ffffff"><path d="M0 0h6v96H0zM12 0h3v96h-3zM21 0h9v96h-9zM36 0h3v96h-3zM45 0h3v96h-3zM54 0h12v96H54zM72 0h3v96h-3zM81 0h6v96h-6zM93 0h3v96h-3zM102 0h9v96h-9zM117 0h3v96h-3zM126 0h6v96h-6zM138 0h12v96h-12zM156 0h3v96h-3zM165 0h6v96h-6zM177 0h3v96h-3zM184 0h6v96h-6z"></path></svg></button>
+<p style="margin: 0; max-width: 280px; text-align: center; font-size: 17px; line-height: 1.4">{{ scanHelp }}</p>
+</div>
+<sc-if value="{{ scanned }}" hint-placeholder-val="{{ false }}">
+<div style="background: var(--bg); color: var(--ink); border-radius: 24px 24px 0 0; padding: 22px 20px 26px; display: flex; gap: 16px; align-items: center">
+<span aria-hidden="true" style="flex: none; width: 60px; height: 90px; border-radius: 4px; background: {{ scanned.bg }}"></span>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 20px; line-height: 1.15; font-weight: 600">{{ scanned.t }}</span><span style="font-size: 15px; color: var(--sub)">{{ scanned.a }}</span><span style="font-size: 16px; font-weight: 600; color: {{ scanned.ink }}">{{ scanned.msg }}</span></div>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ isImport }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 20px 20px 14px; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<h1 style="margin: 0; font-size: 28px; line-height: 1.1; font-weight: 600">Old screenshots</h1>
+<button onClick="{{ goShelf }}" style="height: 44px; padding: 0; border: 0; background: none; font: 600 16px Outfit, sans-serif; color: var(--ink)">Cancel</button>
+</div>
+<p style="margin: 0; font-size: 16px; line-height: 1.4; color: var(--sub)">Books found in the screenshots you picked.</p>
+</div>
+<div class="bar" style="flex: 1; min-height: 0; overflow-y: auto; padding: 0 20px">
+<sc-for list="{{ shots }}" as="r" hint-placeholder-count="4">
+<button onClick="{{ r.toggle }}" disabled="{{ r.off }}" aria-pressed="{{ r.on }}" style="width: 100%; padding: 12px 0; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); text-align: left; font-family: Outfit, sans-serif; display: flex; align-items: center; gap: 14px">
+<span aria-hidden="true" style="flex: none; width: 52px; height: 88px; box-sizing: border-box; padding: 16px 12px; border-radius: 7px; background: var(--line)"><span style="display: block; height: 42px; border-radius: 2px; background: {{ r.bg }}"></span></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 18px; line-height: 1.2; font-weight: 600">{{ r.t }}</span><span style="font-size: 15px; color: {{ r.ink }}">{{ r.note }}</span></span>
+<sc-if value="{{ r.can }}" hint-placeholder-val="{{ true }}"><span aria-hidden="true" style="flex: none; width: 28px; height: 28px; box-sizing: border-box; border-radius: 14px; border: 2px solid var(--ink); background: {{ r.fill }}; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="var(--bg)" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"><path d="M2 7.500 5.500 11 12 3.500"></path></svg></span></sc-if>
+</button>
+</sc-for>
+</div>
+<div style="padding: 12px 20px 22px"><button onClick="{{ doImport }}" disabled="{{ impOff }}" style="width: 100%; height: 56px; border: 0; border-radius: 28px; background: var(--ink); color: var(--bg); font: 600 18px Outfit, sans-serif; opacity: {{ impDim }}">{{ impLabel }}</button></div>
+</sc-if>
+
+<sc-if value="{{ isBackup }}" hint-placeholder-val="{{ false }}">
+<div class="in" style="flex: 1; padding: 14px 20px 24px; display: flex; flex-direction: column; gap: 14px">
+<button onClick="{{ goShelf }}" style="align-self: flex-start; height: 44px; padding: 0; border: 0; background: none; font: 600 16px Outfit, sans-serif; color: var(--ink)">Back</button>
+<h1 style="margin: 0; font-size: 32px; line-height: 1.1; font-weight: 600">Settings</h1>
+<div style="border-bottom: 1px solid var(--line); padding: 6px 0"><button onClick="{{ toggleDark }}" aria-pressed="{{ swDark.on }}" style="flex: none; width: 100%; height: 48px; padding: 0; border: 0; background: none; color: var(--ink); text-align: left; font: 500 17px Outfit, sans-serif; display: flex; align-items: center; justify-content: space-between"><span>Dark mode</span><span aria-hidden="true" style="flex: none; box-sizing: border-box; width: 56px; height: 32px; padding: 4px; border-radius: 16px; background: {{ swDark.bg }}; transition: background .2s"><span style="display: block; width: 24px; height: 24px; border-radius: 12px; background: var(--bg); transform: {{ swDark.x }}; transition: transform .2s"></span></span></button><button onClick="{{ toggleAz }}" aria-pressed="{{ swAz.on }}" style="flex: none; width: 100%; height: 48px; padding: 0; border: 0; background: none; color: var(--ink); text-align: left; font: 500 17px Outfit, sans-serif; display: flex; align-items: center; justify-content: space-between"><span>Letters down the side</span><span aria-hidden="true" style="flex: none; box-sizing: border-box; width: 56px; height: 32px; padding: 4px; border-radius: 16px; background: {{ swAz.bg }}; transition: background .2s"><span style="display: block; width: 24px; height: 24px; border-radius: 12px; background: var(--bg); transform: {{ swAz.x }}; transition: transform .2s"></span></span></button><p style="margin: 0 70px 8px 0; font-size: 15px; line-height: 1.35; color: var(--sub)">Slide to jump between shelves. Turns itself on past 15 shelves.</p></div>
+<h2 style="margin: 12px 0 0; font-size: 22px; line-height: 1.15; font-weight: 600">Backup</h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.45">Your books live only on this phone. A backup is one file with everything in it: covers, spines, reasons, links and ratings. Keep a copy somewhere else.</p>
+<div style="padding: 18px 20px; border-radius: 16px; background: {{ bkBg }}; color: #17171a; display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 16px">Last backup</span><span style="font-size: 22px; font-weight: 600">{{ last }}</span></div>
+<button onClick="{{ backup }}" style="height: 56px; border: 0; border-radius: 28px; background: var(--ink); color: var(--bg); font: 600 18px Outfit, sans-serif">Save a backup</button>
+<button onClick="{{ restore }}" style="height: 56px; border: 1.5px solid var(--ink); border-radius: 28px; background: none; color: var(--ink); font: 600 18px Outfit, sans-serif">Restore from a file</button>
+<button onClick="{{ toggleRemind }}" aria-pressed="{{ swRemind.on }}" style="flex: none; width: 100%; height: 48px; padding: 0; border: 0; background: none; color: var(--ink); text-align: left; font: 500 17px Outfit, sans-serif; display: flex; align-items: center; justify-content: space-between"><span>Remind me every month</span><span aria-hidden="true" style="flex: none; box-sizing: border-box; width: 56px; height: 32px; padding: 4px; border-radius: 16px; background: {{ swRemind.bg }}; transition: background .2s"><span style="display: block; width: 24px; height: 24px; border-radius: 12px; background: var(--bg); transform: {{ swRemind.x }}; transition: transform .2s"></span></span></button>
+</div>
+</sc-if>
+
+<sc-if value="{{ isSpine }}" hint-placeholder-val="{{ false }}">
+<div style="flex: 1; min-height: 0; background: #17171a; color: #ffffff; display: flex; flex-direction: column">
+<div style="padding: 20px; display: flex; justify-content: space-between; align-items: center"><h1 style="margin: 0; font-size: 28px; line-height: 1.1; font-weight: 600">{{ spTitle }}</h1><button onClick="{{ backBook }}" style="height: 44px; padding: 0; border: 0; background: none; font: 600 16px Outfit, sans-serif; color: #ffffff">Cancel</button></div>
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px">
+<div style="box-sizing: border-box; width: 350px; padding: 16px 0 0; border: 3px solid #e3b04b; border-radius: 16px; background: #2c2c31; display: flex; justify-content: center; align-items: flex-end; gap: 0"><sc-for list="{{ cuts }}" as="v" hint-placeholder-count="8"><span style="position: relative; flex: none; width: {{ v.w }}; height: 214px; box-sizing: border-box; border-left: 1.5px dashed {{ v.cut }}; overflow: hidden; background: {{ v.bg }}"><svg aria-hidden="true" preserveAspectRatio="none" viewBox="{{ v.vb }}" style="position: absolute; inset: 0; width: 100%; height: 100%"><ellipse cx="{{ v.cx }}" cy="44" rx="{{ v.rx }}" ry="27" fill="{{ v.c1 }}"></ellipse><path d="{{ v.d1 }}" fill="{{ v.c2 }}"></path><path d="{{ v.d2 }}" fill="{{ v.c3 }}"></path></svg></span></sc-for></div>
+<p style="margin: 0; max-width: 310px; text-align: center; font-size: 17px; line-height: 1.45">{{ spHelp }}</p>
+</div>
+<div style="padding: 10px 20px 20px"><button onClick="{{ useSpine }}" style="width: 100%; height: 56px; border: 0; border-radius: 28px; background: #e3b04b; color: #17171a; font: 600 18px Outfit, sans-serif">{{ spBtn }}</button></div>
+</div>
+</sc-if>
+</div>
+
+<sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+<div class="pop" role="status" style="position: absolute; z-index: 5; left: 16px; right: 16px; bottom: 98px; min-height: 52px; box-sizing: border-box; padding: 4px 8px 4px 18px; border-radius: 14px; background: var(--ink); color: var(--bg); display: flex; align-items: center; justify-content: space-between; gap: 12px"><span style="font-size: 16px; line-height: 1.3">{{ toast }}</span>
+<sc-if value="{{ canUndo }}" hint-placeholder-val="{{ false }}"><button onClick="{{ undo }}" style="height: 44px; padding: 0 12px; border: 0; background: none; color: var(--bg); font: 600 16px Outfit, sans-serif; text-decoration: underline">Undo</button></sc-if></div>
+</sc-if>
+
+<sc-if value="{{ nav }}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{ az }}" hint-placeholder-val="{{ false }}"><div data-az onPointerDown="{{ azDown }}" onPointerMove="{{ azMove }}" style="position: absolute; z-index: 3; right: 1px; top: 50%; transform: translateY(-55%); width: 26px; padding: 8px 0; border-radius: 13px; background: var(--pill); touch-action: none; user-select: none; -webkit-user-select: none; display: flex; flex-direction: column; align-items: center"><sc-for list="{{ az }}" as="l" hint-placeholder-count="6"><button onClick="{{ l.go }}" aria-label="{{ l.aria }}" style="width: 26px; height: 27px; padding: 0; border: 0; background: none; color: var(--ink); font: 600 14px Outfit, sans-serif">{{ l.l }}</button></sc-for></div></sc-if>
+<div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 110px; pointer-events: none; background: linear-gradient(var(--fade), var(--bg) 78%)"></div>
+<nav aria-label="Main" style="border: 1px solid var(--line); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); position: absolute; left: 50%; bottom: 20px; width: 312px; margin-left: -156px; height: 66px; box-sizing: border-box; padding: 5px; border-radius: 33px; background: var(--pill); box-shadow: 0 6px 22px rgba(20,20,30,0.13); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr))">
+<span aria-hidden="true" style="position: absolute; left: 5px; top: 5px; width: 100px; height: 54px; border-radius: 27px; background: var(--ink); transform: {{ pillX }}; transition: transform .34s cubic-bezier(.2,1.2,.4,1)"></span>
+<button onClick="{{ goShelf }}" aria-current="{{ curA }}" style="position: relative; border: 0; border-radius: 28px; background: none; color: {{ inkA }}; transition: color .2s; font: 600 17px Outfit, sans-serif; display: flex; align-items: center; justify-content: center; gap: 7px">Shelf</button><button onClick="{{ goAdd }}" aria-current="{{ curC }}" style="position: relative; border: 0; border-radius: 28px; background: none; color: {{ inkC }}; transition: color .2s; font: 600 17px Outfit, sans-serif; display: flex; align-items: center; justify-content: center; gap: 7px"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"><path d="M7.500 2v11M2 7.500h11"></path></svg>Add</button><button onClick="{{ goSearch }}" aria-current="{{ curB }}" style="position: relative; border: 0; border-radius: 28px; background: none; color: {{ inkB }}; transition: color .2s; font: 600 17px Outfit, sans-serif; display: flex; align-items: center; justify-content: center; gap: 7px">Search</button>
+</nav>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+const TONES = [['#2f4a9e', '#ffffff'], ['#e3b04b', '#17171a'], ['#b24b35', '#ffffff'], ['#b5cce3', '#17171a'], ['var(--blk)', '#ffffff'], ['#e4b3ba', '#17171a'], ['#37664f', '#ffffff'], ['#d9d5cc', '#17171a']];
+const ORDER = [1, 4, 3, 6, 0, 5, 2, 7];
+const HUES = [['#6480cf', '#e3b04b', ''], ['#c96f45', '#f4d692', '#7a3b1d'], ['#d98259', '#eec15f', '#6e2416'], ['#6c93bd', '#ffffff', '#24466e'], ['#5b6b8c', '#e4b3ba', '#0e0e12'], ['#c67785', '#ffffff', '#7a2f40'], ['#6fa088', '#e3b04b', '#173a2b'], ['#a39c8c', '#ffffff', '#4b4639']];
+const wave = (w, base, amp, len, ph) => { let d = 'M0 170V' + base; for (let x = 0; x <= w; x += len / 2) d += 'Q' + (x + len / 4) + ' ' + (base + ((Math.round(2 * x / len) + ph) % 2 ? amp : -amp)) + ' ' + (x + len / 2) + ' ' + base; return d + 'V170z'; };
+const ranges = (v) => { const a = [...v].sort((x, y) => x - y), o = []; for (let i = 0; i < a.length; i++) { let j = i; while (a[j + 1] === a[j] + 1) j++; o.push(i === j ? '' + a[i] : a[i] + '\u2013' + a[j]); i = j; } return o.join(', '); };
+const parse = (t) => { const o = new Set(), s = t.trim().toLowerCase(); if (!s || s === 'none') return []; for (const p of s.split(/[,\s]+/).filter(Boolean)) { const m = p.match(/^(\d{1,3})(?:[-\u2013](\d{1,3}))?$/); if (!m || +m[1] < 1 || (m[2] && +m[2] < +m[1])) return null; for (let n = +m[1]; n <= +(m[2] || m[1]); n++) o.add(n); } return [...o].sort((x, y) => x - y); };
+const SEED = [
+['Meditations', 'Marcus Aurelius', 'Philosophy', 1, 5, 'Everyone I respect keeps a copy by the bed.', '', 'instagram.com/reel/sample'],
+['Walden', 'Henry David Thoreau', 'Philosophy', 1, 3, 'Wanted something slow.'],
+['The Republic', 'Plato', 'Philosophy', 1, 0, 'The one every other book argues with.'],
+['Ethics', 'Baruch Spinoza', 'Philosophy', 1, 0, ''],
+['Tao Te Ching', 'Laozi', 'Philosophy', 1, 4, 'Found it in a second-hand shop.'],
+['Frankenstein', 'Mary Shelley', 'Novels/Gothic', 1, 5, 'She wrote it at eighteen.'],
+['Emma', 'Jane Austen', 'Novels/Classics', 1, 4, 'A friend said to start here.'],
+['Dracula', 'Bram Stoker', 'Novels/Gothic', 1, 0, 'It is all letters and diaries.'],
+['Great Expectations', 'Charles Dickens', 'Novels/Classics', 1, 4, ''],
+['Jane Eyre', 'Charlotte Bront\u00eb', 'Novels/Gothic', 1, 5, 'A post called it the first modern heroine.', '', 'instagram.com/p/sample'],
+['Dubliners', 'James Joyce', 'Novels/Modernist', 1, 0, 'Short stories before the big one.'],
+['The Trial', 'Franz Kafka', 'Novels/Modernist', 1, 3, ''],
+['On the Origin of Species', 'Charles Darwin', 'Science', 1, 4, 'To read the argument first-hand.'],
+['Opticks', 'Isaac Newton', 'Science', 1, 0, ''],
+['Relativity', 'Albert Einstein', 'Science', 1, 0, 'He wrote it for non-physicists.'],
+['The Histories', 'Herodotus', 'History', 1, 0, 'The first history book.'],
+['Middlemarch', 'George Eliot', 'Novels/Classics', 0, 0, 'A reel called it the best novel about ordinary ambition.', '', 'instagram.com/reel/sample'],
+['The Art of War', 'Sun Tzu', 'Strategy', 0, 0, 'Quoted twice in one podcast.'],
+['Moby-Dick', 'Herman Melville', 'Novels/Classics', 0, 0, 'For the whale chapters everyone skips.', '', 'instagram.com/p/sample'],
+['The Prince', 'Niccol\u00f2 Machiavelli', 'Strategy', 0, 0, 'Short, and I keep misquoting it.'],
+['Lantern Street', 'Mio Harada', 'Manga/Slice of life', 1, 5, 'Every chapter ends with someone eating noodles.', '', 'instagram.com/reel/sample', [1, 2, 3, 4, 5, 7, 8, 9], 14, 'English'],
+['Iron Tide', 'Kaito Mori', 'Manga/Adventure', 1, 4, 'Short series, complete set.', '', '', [1, 2, 3, 4, 5], 5],
+['The Quiet Swordsmith', 'Ren Okabe', 'Manga/Adventure', 1, 4, 'Found volume 1 at a book fair.', '', '', [1, 2, 3], 22],
+['Library Dragon', 'Sora Amano', 'Light novels', 1, 3, 'The title did all the work.', '', '', [1, 2, 4], 8],
+['Linear Algebra', 'A. Sample', 'Textbooks', 1, 0, 'Second-year course, 4th edition.'],
+['Organic Chemistry', 'B. Sample', 'Textbooks', 0, 0, 'Get the 9th edition, the problems changed.'],
+['Lantern Street', 'Mio Harada', 'Manga/Slice of life', 1, 0, 'The original spines are the nicest ones.', '', '', [1, 2, 3], 14, 'Japanese']
+];
+const LOOKUP = [['Wuthering Heights', 'Emily Bront\u00eb', 'Novels/Gothic'], ['Notes from Underground', 'Fyodor Dostoevsky', 'Novels/Classics'], ['The Time Machine', 'H. G. Wells', 'Novels/Science fiction'], ['Beyond Good and Evil', 'Friedrich Nietzsche', 'Philosophy'], ['Micrographia', 'Robert Hooke', 'Science'], ['The Gallic War', 'Julius Caesar', 'History'], ['Moon Courier', 'Aki Sendo', 'Manga/Science fiction', 11]];
+const SCANS = [LOOKUP[3], ['Walden', 'Henry David Thoreau', 'Philosophy'], LOOKUP[4], LOOKUP[5]];
+const SHOTS = [LOOKUP[1], LOOKUP[2], ['Emma', 'Jane Austen', 'Novels'], LOOKUP[0]];
+const cut = (c) => { const [cat, sub] = (c || '').split('/'); return { cat, sub: sub || '' }; };
+const norm = (s) => s.toLowerCase().replace(/^the /, '').replace(/[^a-z0-9]/g, '');
+const EMPTY = { t: '', why: '', link: '', cat: null, own: false, gift: false, ser: null, have: '', out: null, sub: null, lang: '' };
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.nid = 100;
+this.state = { scr: 'shelf', from: 'shelf', shut: {}, view: 'spines', q: '', id: 0, opOpen: false, f: EMPTY, sel: [true, true, false, true], si: 0, scanned: null, last: '', remind: true, toast: '', prev: null,
+books: SEED.map((s, i) => ({ id: i, t: s[0], a: s[1], ...cut(s[2]), lang: s[10] || '', own: !!s[3], rate: s[4], why: s[5], op: '', link: s[7] || '', gift: false, vols: s[8] || null, total: s[9] || 0, photo: false })), dark: false, d: null, ask: false, saved: false, azOn: false, peek: '' };
+}
+componentWillUnmount() { clearTimeout(this.tm); clearTimeout(this.cl); (this.ev || []).forEach(([el, n, fn, o]) => el.removeEventListener(n, fn, o)); }
+say(toast, prev) { clearTimeout(this.tm); this.setState({ toast, prev: prev || null }); this.tm = setTimeout(() => this.setState({ toast: '', prev: null }), 4000); }
+go(scr, more) {
+const was = this.state.scr, sc = document.querySelector('[data-sc]'), T = ['shelf', 'add', 'search'], a = T.indexOf(was), b = T.indexOf(scr);
+if (was === 'shelf' && sc) this.y = sc.scrollTop;
+this.setState({ scr, ...more });
+const slide = a >= 0 && b >= 0 && a !== b, el = document.querySelector('[data-tab]'), from = this.gx || 0; this.gx = 0; clearTimeout(this.pk);
+this.setState({ peek: slide ? was : '' });
+if (el && !slide) { el.style.transition = 'none'; el.style.transform = ''; }
+if (scr === 'shelf' || slide) requestAnimationFrame(() => requestAnimationFrame(() => {
+if (scr === 'shelf' && was !== 'shelf') this.restore();
+if (slide && el) { const x0 = from + (b > a ? 390 : -390); el.style.transition = 'none'; el.style.transform = ''; if (!this.calm()) el.animate([{ transform: 'translateX(' + x0 + 'px)' }, { transform: 'none' }], { duration: from ? 240 : 320, easing: 'cubic-bezier(.2,.8,.2,1)' }); }
+if (this.hi !== undefined && scr === 'shelf') { const id = this.hi; this.hi = undefined; setTimeout(() => this.show(id), slide ? 330 : 30); }
+}));
+if (slide) this.pk = setTimeout(() => this.setState({ peek: '' }), 340);
+}
+restore() { const box = document.querySelector('[data-sc]'); if (box) box.scrollTop = this.y || 0; }
+calm() { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
+show(id) {
+const e = document.querySelector('[data-id="' + id + '"]'), sc = document.querySelector('[data-sc]'); if (!e || !sc) return;
+const k = sc.getBoundingClientRect().height / sc.offsetHeight || 1, y = (e.getBoundingClientRect().top - sc.getBoundingClientRect().top) / k; if (y < 40 || y > sc.offsetHeight - 260) sc.scrollTop += y - 200;
+if (!this.calm()) e.animate([{ translate: '0 0' }, { translate: '0 -16px', offset: 0.4 }, { translate: '0 0' }], { duration: 650, easing: 'ease-in-out' });
+}
+componentDidMount() {
+const root = document.querySelector('[data-root]'); if (!root) return; let g = null;
+const start = (x, y, t) => { g = null; if (!['shelf', 'add', 'search'].includes(this.state.scr) || t.closest('input,textarea,nav,[data-az]')) return; if (this.state.scr === 'add' && this.state.f.t.trim()) return; const row = t.closest('[data-row]'); if (row && row.scrollWidth > row.clientWidth + 4) return; g = { x, y, dx: 0, on: false, at: Date.now() }; };
+const move = (x, y, e) => { if (!g) return; const dx = x - g.x, dy = y - g.y; if (!g.on) { if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { g = null; return; } if (Math.abs(dx) < 12) return; g.on = true; } if (e.cancelable) e.preventDefault(); const i = ['shelf', 'add', 'search'].indexOf(this.state.scr), edge = (i === 0 && dx > 0) || (i === 2 && dx < 0); g.dx = dx; g.edge = edge; const nb = edge ? '' : ['shelf', 'add', 'search'][i + (dx < 0 ? 1 : -1)]; if (nb !== g.nb) { g.nb = nb; clearTimeout(this.pk); if (this.state.scr === 'shelf') this.y = document.querySelector('[data-sc]').scrollTop; this.setState({ peek: nb }); if (nb === 'shelf') requestAnimationFrame(() => requestAnimationFrame(() => this.restore())); } const t = document.querySelector('[data-tab]'); t.style.transition = 'none'; t.style.transform = 'translateX(' + (edge ? dx / (3 + Math.abs(dx) / 90) : dx) + 'px)'; };
+const stop = () => { if (!g || !g.on) { g = null; return; } const t = document.querySelector('[data-tab]'), far = Math.abs(g.dx) > 90 || (Math.abs(g.dx) > 35 && Date.now() - g.at < 260), i = ['shelf', 'add', 'search'].indexOf(this.state.scr); this.drag = true; setTimeout(() => { this.drag = false; }, 50); if (far && !g.edge) { this.gx = g.dx; this.go(['shelf', 'add', 'search'][i + (g.dx < 0 ? 1 : -1)]); } else { t.style.transition = 'transform .3s cubic-bezier(.2,.8,.2,1)'; t.style.transform = ''; this.pk = setTimeout(() => this.setState({ peek: '' }), 310); } g = null; };
+this.ev = [[root, 'touchstart', (e) => { if (e.touches.length === 1) start(e.touches[0].clientX, e.touches[0].clientY, e.target); else g = null; }, { passive: true }], [root, 'touchmove', (e) => move(e.touches[0].clientX, e.touches[0].clientY, e), { passive: false }], [root, 'touchend', stop], [root, 'touchcancel', stop], [root, 'pointerdown', (e) => { if (e.pointerType === 'mouse' && e.button === 0) start(e.clientX, e.clientY, e.target); }], [window, 'pointermove', (e) => { if (e.pointerType === 'mouse') move(e.clientX, e.clientY, e); }], [window, 'pointerup', (e) => { if (e.pointerType === 'mouse') stop(); }], [root, 'click', (e) => { if (this.drag) { e.stopPropagation(); e.preventDefault(); } }, true]];
+this.ev.forEach(([el, n, fn, o]) => el.addEventListener(n, fn, o));
+}
+patch(p) { this.setState((s) => ({ books: s.books.map((b) => b.id === s.id ? { ...b, ...p } : b) })); }
+mk(t, a, cat, own, x) { return { id: this.nid++, t, a, cat, own, rate: 0, why: '', op: '', link: '', gift: false, vols: null, total: 0, photo: false, sub: '', lang: '', ...x, ...(cat.includes('/') ? cut(cat) : {}) }; }
+setVols(id, vols, total) { this.setState((s) => ({ books: s.books.map((b) => b.id === id ? { ...b, vols: [...vols].sort((x, y) => x - y), total: Math.max(total || b.total, ...vols, 1), own: vols.length > 0 } : b) })); }
+got(b, n) { const p = this.state.books; this.setVols(b.id, [...new Set([...b.vols, n])]); this.setState({ saved: false }); this.say('Added ' + b.t + ', volume ' + n, p); }
+run(b, w, h, full) { const c = TONES[(b.id * 5 + 2) % 8], u = HUES[(b.id * 5 + 2) % 8], last = full ? b.total : Math.min(b.total, Math.max(0, ...b.vols) + 1), W = last * 20, d1 = wave(W + 80, 96, 26, 92, 0), d2 = wave(W + 80, 134, 13, 58, 1); return Array.from({ length: last }, (x, i) => { const on = b.vols.includes(i + 1); return { n: i + 1, on, w: w + 'px', h: h + 'px', vb: i * 20 + ' 0 20 170', cx: Math.min(W * 0.62, W - 24), rx: 27 * (h / 170) * 20 / w, d1, d2, c1: u[1], c2: u[0], c3: u[2] || '#16265c', bg: on ? c[0] : 'transparent', fg: c[1], nc: on ? '#ffffff' : 'var(--sub)', bd: on ? '0 solid var(--ink)' : '1.5px dashed var(--dash)' }; }); }
+deco(b) {
+const k = (b.id * 5 + 2) % 8, c = TONES[k], u = HUES[k], miss = b.vols ? Array.from({ length: b.total }, (x, i) => i + 1).filter((n) => !b.vols.includes(n)) : [], nx = miss[0], top = b.vols ? Math.max(0, ...b.vols) : 0, gaps = miss.filter((n) => n < top);
+const tag = b.vols && b.own ? b.vols.length + ' of ' + b.total : b.own ? 'Owned' : b.gift ? 'Gift to buy' : 'To buy', len = b.t.length, sur = b.a.split(' ').pop(), sh = b.vols ? 172 : Math.min(190, Math.max(150 + (b.id * 11) % 36, 30 + len * 7.4)), slots = b.vols ? Math.min(b.total, top + 1) : 0;
+const prog = !b.vols ? '' : !b.vols.length ? b.total + ' volumes, none yet' : !miss.length ? 'All ' + b.total + ' volumes' : b.vols.length + ' of ' + b.total + (gaps.length ? ', missing ' + ranges(gaps) : ', up to ' + top);
+return { ...b, one: !b.vols, nx, miss, slots, prog, tb: b.own ? 'transparent' : 'var(--ink)', tc: b.own ? 'var(--sub)' : 'var(--ink)', tp: b.own ? '5px 0' : '5px 11px', line: (b.lang ? b.lang + ', ' : '') + (gaps.length ? 'missing ' + ranges(gaps) : b.a), foot: b.vols ? tag : b.a, bg: b.own ? c[0] : 'var(--bg)', fg: b.own ? c[1] : 'var(--ink)', edge: b.own ? '0 solid var(--ink)' : '1.5px dashed var(--dash)', aria: b.t + (b.lang ? ', ' + b.lang : '') + ', ' + tag, tag, notOwn: !b.own, tagBg: b.own ? 'var(--ink)' : 'var(--bg)', tagFg: b.own ? 'var(--bg)' : 'var(--ink)', pile: b.vols ? '3px -3px 0 -1px var(--bg), 4px -4px 0 0 var(--dash)' : 'none',
+c1: u[1], c2: u[0], c3: u[2] || '#16265c', cd1: wave(200, 104, 18, 80 + (b.id % 4) * 14, b.id), cd2: wave(200, 134, 9, 60, b.id + 1), artO: b.own ? 1 : 0, nc: b.own ? '#ffffff' : 'var(--ink)',
+nat: b.vols ? 33 + slots * 21 : 39 + (b.id * 7) % 12, sh: sh + 'px', fs: len > 20 ? '14px' : '16px', sur: len * 8.2 + sur.length * 6.4 + 34 < sh ? sur : '', gap: '0px', lean: 'none',
+lc: b.lang.slice(0, 2).toUpperCase(), open: () => this.go('book', { id: b.id, from: this.state.scr === 'book' ? this.state.from : this.state.scr, d: null, ask: false, saved: false }) };
+}
+draft(p) { this.setState((s) => ({ d: { ...s.d, ...p }, ask: false, saved: false })); }
+dirty() { const s = this.state, b = s.books.find((x) => x.id === s.id); return !!(s.d && b && Object.keys(s.d).some((k) => JSON.stringify(s.d[k]) !== JSON.stringify(b[k]))); }
+commit(more) {
+const s = this.state, d = { ...s.d }, others = s.books.filter((b) => b.id !== s.id);
+if ('cat' in d) { const n = d.cat.trim() || 'Unsorted', o = others.find((b) => b.cat.toLowerCase() === n.toLowerCase()); d.cat = o ? o.cat : n; }
+if ('sub' in d) { const n = d.sub.trim(), o = others.find((b) => b.sub.toLowerCase() === n.toLowerCase()); d.sub = o ? o.sub : n; }
+['why', 'op', 'link', 'lang'].forEach((k) => { if (k in d) d[k] = d[k].trim(); });
+if (d.vols) d.own = d.vols.length > 0;
+this.setState({ books: s.books.map((b) => b.id === s.id ? { ...b, ...d } : b), d: null, ask: false, saved: true, toast: '', prev: null, ...more });
+}
+same(f) { const n = norm(f.t); return n ? this.state.books.filter((b) => norm(b.t) === n) : []; }
+azAt(e) { const box = document.querySelector('[data-az]'), q = [...box.children].find((c) => { const z = c.getBoundingClientRect(); return e.clientY < z.bottom; }) || box.lastElementChild; if (q) this.jump(q.textContent); }
+jump(l) { const sc = document.querySelector('[data-sc]'), t = [...document.querySelectorAll('[data-g]')].find((x) => x.dataset.g[0].toUpperCase() === l); if (sc && t) sc.scrollTop += (t.getBoundingClientRect().top - sc.getBoundingClientRect().top) / (sc.getBoundingClientRect().height / sc.offsetHeight) - 6; }
+serial(f) { if (this.same(f).some((b) => b.vols)) return f.ser !== null ? f.ser : true; const l = LOOKUP.find((x) => norm(x[0]) === norm(f.t)); return f.ser !== null ? f.ser : !!(l && l[3]) || /manga|light novel/i.test(f.cat || ''); }
+save() {
+const s = this.state, f = s.f, t = f.t.trim(), hit = LOOKUP.find((l) => norm(l[0]) === norm(t)), sib = this.same(f)[0], old = this.same(f).find((b) => !f.lang.trim() || norm(b.lang) === norm(f.lang)) || null, src = old || sib, ser = this.serial(f), vols = ser ? parse(f.have) || [] : null;
+if (old && !old.own && f.own) { this.go('shelf', { f: EMPTY, books: s.books.map((b) => b.id === old.id ? { ...b, own: true, gift: false } : b) }); this.say(old.t + ' is yours now', s.books); return; }
+const base = hit ? cut(hit[2]) : src || { cat: '', sub: '' }, cat0 = (f.cat !== null ? f.cat : base.cat).trim() || 'Unsorted', same = s.books.find((b) => b.cat.toLowerCase() === cat0.toLowerCase());
+const sub0 = (f.sub !== null ? f.sub : f.cat === null ? base.sub : '').trim(), so = s.books.find((b) => b.sub && b.sub.toLowerCase() === sub0.toLowerCase());
+const b = this.mk(t && src ? src.t : t, hit ? hit[1] : src ? src.a : 'Author not found yet', same ? same.cat : cat0, ser ? vols.length > 0 : f.own, { sub: so ? so.sub : sub0, lang: f.lang.trim(), why: f.why.trim(), link: f.link.trim(), gift: !ser && f.gift, vols, total: ser ? Math.max(parseInt(f.out !== null ? f.out : (hit && hit[3]) || (src && src.total) || 0, 10) || 1, ...vols) : 0 });
+this.hi = b.id;
+this.go('shelf', { books: [b, ...s.books], f: EMPTY, shut: { ...s.shut, [b.cat]: false, [b.cat + '/' + b.sub]: false, [b.cat + '/' + b.sub + '/' + norm(b.t)]: false } });
+this.say(same ? 'Saved to ' + b.cat : 'New shelf: ' + b.cat, s.books);
+}
+renderVals() {
+const s = this.state, all = s.books.map((b) => this.deco(b)), f = s.f;
+const az = (x, y) => norm(x.t).localeCompare(norm(y.t)) || x.lang.localeCompare(y.lang);
+const titles = (l) => new Set(l.map((b) => b.vols ? norm(b.t) : b.id)).size;
+const shelf = (name, key, all0, shut, pb) => { const sp = s.view === 'spines', books = sp ? all0.filter((b) => b.one) : all0, open = !shut && sp; return ({ name, books: shut ? all0 : books, n: titles(all0), shut, open: !shut, pb, has: open && books.length > 0,
+series: !open ? [] : [...new Set(all0.filter((b) => b.vols).map((b) => norm(b.t)))].map((k, i) => { const l = all0.filter((b) => b.vols && norm(b.t) === k), key3 = key + '/' + k, sh = !!s.shut[key3]; return { name: l[0].t, books: l, shut: sh, open: !sh, pt: i || books.length ? '6px' : '0px', turn: sh ? 'rotate(-90deg)' : 'none', count: l.map((b) => (l.length > 1 && b.lc ? b.lc + ' ' : '') + b.vols.length + ' of ' + b.total).join(', '), toggle: () => this.setState({ shut: { ...s.shut, [key3]: !sh } }) }; }), spines: open && books.length > 0, covers: !shut && s.view === 'covers', plank: shut || (sp && books.length > 0), sum: books.reduce((q, b) => q + b.nat + 2, -2), turn: shut ? 'rotate(-90deg)' : 'none', toggle: () => this.setState({ shut: { ...s.shut, [key]: !shut } }) }); };
+const last = (x, y, n) => (x === n) - (y === n) || x.localeCompare(y);
+const groups = [...new Set(all.map((b) => b.cat || 'Unsorted'))].sort((x, y) => last(x, y, 'Unsorted')).map((name) => {
+const books = all.filter((b) => (b.cat || 'Unsorted') === name).sort(az), shut = !!s.shut[name], subs = [...new Set(books.map((b) => b.sub))], split = subs.some(Boolean);
+return { name, books, n: titles(books), shut, open: !shut, turn: shut ? 'rotate(-90deg)' : 'none', toggle: () => this.setState({ shut: { ...s.shut, [name]: !shut } }),
+subs: shut ? [] : subs.map((x) => x || (split ? 'Other' : '')).sort((x, y) => last(x, y, 'Other')).map((x, i, l) => { const k = name + '/' + (x === 'Other' ? '' : x); return shelf(x, k, books.filter((b) => (b.sub || (split ? 'Other' : '')) === x), !!s.shut[k] && !!x, i < l.length - 1 ? '10px' : '0px'); }) };
+});
+const azShow = s.azOn || groups.length > 15;
+groups.flatMap((g) => g.subs).flatMap((g) => g.series).forEach((t) => {
+const M = azShow ? 336 : 350, two = t.books.length > 1, slots = t.books.reduce((q, b) => q + b.slots, 0), fix = t.books.length * (two ? 25 : 0) + (t.books.length - 1) * 6, w = Math.max(20, Math.min(30, (M - fix) / slots - 1)), used = fix + slots * (w + 1), b0 = t.books[0], src = t.books.find((b) => b.why) || b0;
+t.books.forEach((b) => { b.label = two ? b.lang || 'Other' : ''; b.run = this.run(b, w, 144); });
+t.note = M - used >= 96 ? { why: src.why || src.prog, open: src.open, aria: 'Your reason for ' + src.t } : null;
+});
+groups.flatMap((g) => g.subs).forEach((g) => {
+const M = azShow ? 336 : 350; if (!g.has) return; g.sp = g.books; g.face = null; g.note = null; g.faceGap = '0px';
+const pick = [...g.books].filter((b) => b.one).sort((x, y) => (y.why ? 1 : 0) - (x.why ? 1 : 0) || y.own - x.own || y.rate - x.rate)[0];
+let room = M; if (pick && M - g.sum >= 78) { g.face = pick; g.sp = g.books.filter((b) => b !== pick); room = M - (g.sp.length ? 126 : 118); g.faceGap = g.sp.length ? '6px' : '0px'; }
+const m = g.sp.length, nat = g.sp.reduce((q, b) => q + b.nat, 0), k = Math.max(1, Math.min(g.face ? 1.12 : 1.4, m ? (room - 2 * (m - 1)) / nat : 1)); let used = -2;
+g.sp.forEach((b) => { if (b.vols) { const w = Math.min(27, 20 * k); b.run = this.run(b, w, 170); used += 33 + b.slots * (w + 1) + 2; } else { const w = Math.min(62, b.nat * k); b.sw = w + 'px'; used += w + 2; } });
+let left = room - Math.max(0, used); const l = g.sp[m - 1], src = g.face || (m === 1 ? l : null);
+if (src && (src.why || src.vols) && left >= 96) g.note = { why: src.why || src.prog, open: src.open, aria: 'Your reason for ' + src.t };
+else if (m > 1 && l.one && l.own && left > 14) { const an = Math.min(8, left / 3.6), hh = parseFloat(l.sh); l.lean = 'rotate(-' + an + 'deg)'; l.gap = hh * Math.sin(an * Math.PI / 180) + 'px'; }
+});
+const anyOpen = groups.some((g) => g.open);
+const vm = s.q.trim().match(/^(.+?)[\s,]+(?:vol(?:ume)?\.?\s*|#)?(\d{1,3})$/i), vb = vm && norm(vm[1]).length > 2 ? all.find((b) => b.vols && norm(b.t).includes(norm(vm[1]))) : null, vn = vb ? +vm[2] : 0;
+const vbs = vb ? all.filter((b) => b.vols && norm(b.t) === norm(vb.t)) : [], yes = vbs.filter((b) => b.vols.includes(vn)), no = vbs.filter((b) => !b.vols.includes(vn)), inL = (l) => l.length && l[0].lang && vbs.length > 1 ? ' in ' + l.map((b) => b.lang).join(' and ') : '', facts = vbs.map((b) => (vbs.length > 1 ? b.lang || 'Other' : b.t) + ': ' + b.prog).join('. ');
+const volAns = !vb ? null : !no.length ? { head: 'You have volume ' + vn + inL(yes), body: facts, bg: '#b24b35', fg: '#ffffff' } : { head: yes.length ? 'You have ' + vn + inL(yes) + ', not' + inL(no) : vn > vb.total ? 'Volume ' + vn + ' is new' : 'You don\u2019t have volume ' + vn, body: facts, bg: '#e3b04b', fg: '#17171a', btn: 'I got volume ' + vn + inL(no.slice(0, 1)), act: () => this.got(no[0], vn) };
+const nq = norm(vb ? vm[1] : s.q), results = [...all].sort(az).filter((b) => !nq || norm(b.t).includes(nq) || norm(b.a).includes(nq) || norm(b.cat).includes(nq) || norm(b.sub).includes(nq) || norm(b.lang).includes(nq) || (nq.length > 2 && (norm(b.tag).includes(nq) || (b.vols && b.nx && 'tobuy'.startsWith(nq)))));
+const raw0 = s.books.find((b) => b.id === s.id) || s.books[0], dirty = this.dirty(), md = { ...raw0, ...s.d }; if (s.d && s.d.vols) md.own = s.d.vols.length > 0;
+const bk = raw0 ? this.deco(md) : {}, sibs = raw0 && raw0.vols ? all.filter((b) => b.vols && norm(b.t) === norm(raw0.t)).sort(az) : [];
+const nt = norm(f.t), hit = LOOKUP.find((l) => norm(l[0]) === nt), twins = this.same(f), hits = twins.filter((b) => !f.lang.trim() || norm(b.lang) === norm(f.lang));
+const have = hits.find((b) => b.own) || hits[0];
+const from = hit ? cut(hit[2]) : twins[0] || { cat: '', sub: '' }, cat = f.cat !== null ? f.cat : from.cat;
+const serOn = !have && this.serial(f), volErr = serOn && !parse(f.have), block = !nt || volErr || (have && !f.gift && !(f.own && !have.own && !have.vols)), sw = (on, x) => ({ on, bg: on ? 'var(--ink)' : '#8a8a90', x: on ? 'translateX(24px)' : 'none' });
+const setF = (k) => (e) => this.setState({ f: { ...f, [k]: e.target.value } });
+const has = (t) => s.books.find((b) => norm(b.t) === norm(t));
+const picked = SHOTS.filter((x, i) => s.sel[i] && !has(x[0]));
+const sc = s.scr;
+const bought = () => { if (bk.gift) { this.go('shelf', { books: s.books.filter((b) => b.id !== bk.id) }); this.say('Gift bought, off your list', s.books); } else { this.patch({ own: true }); this.say('It\u2019s yours now', s.books); } };
+const pos = (i) => { const d = i - ['shelf', 'add', 'search'].indexOf(sc); return s.peek && d ? 'translateX(' + (d > 0 ? 390 : -390) + 'px)' : 'none'; };
+const leave = () => this.go(s.from, { d: null, ask: false, saved: false });
+return {
+padR: azShow ? '34px' : '20px', bleed: azShow ? '0px' : '-20px', az: azShow && sc === 'shelf' && !s.peek ? [...new Set(groups.map((g) => g.name[0].toUpperCase()))].map((l) => ({ l, aria: 'Jump to ' + l, go: () => this.jump(l) })) : null, azDown: (e) => this.azAt(e), azMove: (e) => { if (e.buttons || e.pointerType === 'touch') this.azAt(e); }, swAz: sw(s.azOn), toggleAz: () => this.setState({ azOn: !s.azOn }),
+langs: sibs.length > 1 ? sibs.map((b) => ({ name: b.lang || 'Other', on: b.id === s.id, bg: b.id === s.id ? 'var(--ink)' : 'var(--soft)', fg: b.id === s.id ? 'var(--bg)' : 'var(--ink)', go: () => { if (dirty) this.setState({ ask: true }); else b.open(); } })) : null,
+ask: s.ask && dirty, discard: leave, saveLeave: () => { this.commit(); this.hi = s.id; leave(); this.say('Changes saved'); },
+bar: s.ask && dirty ? null : dirty ? { label: 'Save changes', act: () => { this.commit(); this.hi = s.id; clearTimeout(this.cl); this.cl = setTimeout(() => { if (this.state.scr === 'book') this.go(this.state.from, { d: null, saved: false }); }, 700); }, bg: 'var(--ink)', fg: 'var(--bg)' } : s.saved ? { label: 'Saved', tick: true, off: true, bg: '#37664f', fg: '#ffffff' } : bk.vols && bk.nx ? { label: 'I got volume ' + bk.nx, act: () => this.got(bk, bk.nx), bg: 'var(--ink)', fg: 'var(--bg)' } : !bk.own && bk.one ? { label: bk.gift ? 'I bought the gift' : 'I bought it', act: () => bought(), bg: 'var(--ink)', fg: 'var(--bg)' } : { label: 'Everything is saved', tick: true, off: true, bg: 'var(--soft)', fg: 'var(--sub)' },
+subValue: f.sub !== null ? f.sub : f.cat === null ? from.sub : '', setSub: setF('sub'), setLang: setF('lang'), setBSub: (e) => this.draft({ sub: e.target.value }), setBLang: (e) => this.draft({ lang: e.target.value }),
+theme: s.dark ? 'dk' : 'lt', swDark: sw(s.dark), toggleDark: () => this.setState({ dark: !s.dark }), swRemind: sw(s.remind), swSer: sw(serOn), swHave: sw(f.own), serOn, serOff: !serOn, volErr, toggleSer: () => this.setState({ f: { ...f, ser: !serOn, own: false, gift: false } }), setHave: setF('have'), setOut: setF('out'), outV: f.out !== null ? f.out : hit && hit[3] ? hit[3] : '', saveLabel: serOn ? 'Save series' : 'Save book',
+rows: groups, volAns, pillX: sc === 'search' ? 'translateX(200px)' : sc === 'add' ? 'translateX(100px)' : 'none', curC: sc === 'add' ? 'page' : undefined, inkA: sc === 'shelf' ? 'var(--bg)' : 'var(--ink)', inkB: sc === 'search' ? 'var(--bg)' : 'var(--ink)', inkC: sc === 'add' ? 'var(--bg)' : 'var(--ink)', curA: sc === 'shelf' ? 'page' : undefined, curB: sc === 'search' ? 'page' : undefined, allIcon: anyOpen ? 'M5 3.500 10 8l5-4.500M5 16.500 10 12l5 4.500' : 'M5 7.500 10 3l5 4.500M5 12.500 10 17l5-4.500',
+bigRun: bk.vols ? this.run(bk, 350 / bk.total - 1, 158, true).map((v) => ({ ...v, n: bk.total > 16 ? '' : v.n, bg: v.on ? v.bg : 'var(--soft)', bd: '0 solid var(--ink)' })) : [],
+volGrid: bk.vols ? Array.from({ length: bk.total }, (x, i) => i + 1).map((n) => { const o = bk.vols.includes(n), nx = n === bk.nx; return { n, on: o, aria: 'Volume ' + n + (o ? ', have it' : ', missing'), bg: o ? 'var(--ink)' : nx ? '#e3b04b' : 'transparent', fg: o ? 'var(--bg)' : nx ? '#17171a' : 'var(--ink)', bd: o || nx ? '0 solid var(--ink)' : '1.5px dashed var(--dash)', tap: () => this.draft({ vols: (o ? bk.vols.filter((v) => v !== n) : [...bk.vols, n]).sort((x, y) => x - y) }) }; }) : [], moreVol: () => this.draft({ total: bk.total + 1 }),
+isSpine: sc === 'spine', goSpine: () => this.go('spine'), backBook: () => this.go('book'), spineLabel: bk.photo ? 'From your photo' : bk.vols ? 'Use real spines' : 'Use real spine', spTitle: bk.vols ? 'Photograph the row' : 'Photograph the spine', spHelp: bk.vols ? 'Stand the volumes side by side and take one photo. The app cuts it into one spine per volume, and you drag any line that is off.' : 'Fill the frame with the spine. The app straightens it and puts it on your shelf.', spBtn: bk.vols ? 'Use these spines' : 'Use this spine', useSpine: () => { this.patch({ photo: true }); this.go('book'); this.say('In the real app, your photo goes on the shelf'); },
+cuts: bk.id === undefined ? [] : this.run({ ...bk, vols: bk.vols ? Array.from({ length: Math.max(1, bk.vols.length) }, (x, i) => i + 1) : [1, 2, 3], total: bk.vols ? Math.max(1, bk.vols.length) : 3 }, bk.vols ? Math.min(34, 330 / Math.max(1, bk.vols.length)) : 22, 214, true).map((v, i) => ({ ...v, cut: i && bk.vols ? '#ffffff' : 'transparent' })),
+isShelf: sc === 'shelf' || s.peek === 'shelf', isSearch: sc === 'search' || s.peek === 'search', posA: pos(0), posC: pos(1), posB: pos(2), isBook: sc === 'book', isAdd: sc === 'add' || s.peek === 'add', isScan: sc === 'scan', isImport: sc === 'import', isBackup: sc === 'backup',
+nav: sc === 'shelf' || sc === 'search' || (sc === 'add' && !nt), 
+goShelf: () => this.go('shelf'), goSearch: () => this.go('search'), cancelAdd: () => this.go('shelf', { f: EMPTY }), typing: !!nt, addPad: nt ? '16px' : '112px', goAdd: () => this.go('add'), goScan: () => this.go('scan', { scanned: null }), goImport: () => this.go('import'), goBackup: () => this.go('backup'),
+back: () => { if (dirty) this.setState({ ask: true }); else leave(); },
+viewLabel: s.view === 'spines' ? 'Covers' : 'Spines', toggleView: () => this.setState({ view: s.view === 'spines' ? 'covers' : 'spines' }),
+toggleAll: () => this.setState({ shut: anyOpen ? Object.fromEntries(groups.map((g) => [g.name, true])) : {} }), allLabel: anyOpen ? 'Collapse all' : 'Open all',
+q: s.q, setQ: (e) => this.setState({ q: e.target.value }), results, noResults: !results.length,
+addFromSearch: () => this.go('add', { f: { ...EMPTY, t: s.q } }),
+bk, stars: [1, 2, 3, 4, 5].map((n) => ({ on: n <= bk.rate, label: n + (n === 1 ? ' star' : ' stars'), fill: n <= bk.rate ? '#e3b04b' : 'none', pick: () => this.draft({ rate: bk.rate === n ? 0 : n }) })),
+rateText: ['Tap to rate', 'Not for me', 'It was fine', 'Liked it', 'Really liked it', 'A favourite'][bk.rate || 0],
+whyLabel: bk.own ? 'Why I bought it' : 'Why I want it', setWhy: (e) => this.draft({ why: e.target.value }), setBCat: (e) => this.draft({ cat: e.target.value }), setLink: (e) => this.draft({ link: e.target.value }), setOp: (e) => this.draft({ op: e.target.value }),
+opOpen: s.opOpen, opClosed: !s.opOpen, openOp: () => this.setState({ opOpen: true }),
+openLink: () => this.say('In the real app, this opens the reel'),
+remove: () => { this.go(s.from, { d: null, ask: false, books: s.books.filter((b) => b.id !== bk.id) }); this.say('Book removed', s.books); },
+f, setT: (e) => this.setState({ f: { ...f, t: e.target.value, cat: null, gift: false, ser: null, out: null, sub: null } }), setNW: setF('why'), setL: setF('link'),
+sugg: nt.length > 1 && !hit ? LOOKUP.filter((l) => norm(l[0]).startsWith(nt)).slice(0, 2).map((l) => ({ label: l[0] + ', ' + l[1], pick: () => this.setState({ f: { ...f, t: l[0], cat: null } }) })) : [],
+found: hit ? 'Found: ' + hit[1] : '',
+dupAct: () => { if (have.vols) this.go('book', { id: have.id, from: 'shelf', f: EMPTY, d: null, ask: false, saved: false }); else this.setState({ f: { ...f, gift: !f.gift, own: false } }); }, dup: !!have, dupText: have ? (have.vols ? 'You already collect this' + (have.lang && !f.lang.trim() ? ' in ' + twins.map((b) => b.lang || 'another').join(' and ') : '') : have.own ? 'You already own this' : 'You already saved this to buy') : '',
+giftLabel: have && have.vols ? 'Open the series' : f.gift ? 'Saving as a gift' : 'It\u2019s a gift for someone', toggleGift: () => this.setState({ f: { ...f, gift: !f.gift, own: false } }),
+catLabel: hit && f.cat === null ? 'Category, from the book itself' : 'Category', catValue: cat, setCat: setF('cat'),
+catNote: cat.trim() && !s.books.some((b) => b.cat.toLowerCase() === cat.trim().toLowerCase()) ? 'This starts a new shelf' : '',
+toggleHave: () => this.setState({ f: { ...f, own: !f.own, gift: false } }),
+saveOff: !!block, saveDim: block ? 0.35 : 1, saveBook: () => this.save(),
+scanHelp: s.si >= SCANS.length ? 'That was the last sample book.' : 'Tap the frame to scan a sample book.', scanned: s.scanned,
+scan: () => {
+const x = SCANS[s.si]; if (!x) return;
+const h = has(x[0]), b = h || this.mk(x[0], x[1], x[2], true), mine = h && h.own;
+this.setState({ si: s.si + 1, books: mine ? s.books : h ? s.books.map((y) => y.id === h.id ? { ...y, own: true } : y) : [b, ...s.books],
+scanned: { t: x[0], a: x[1], bg: this.deco({ ...b, own: true }).bg, msg: mine ? 'You already own this' : 'Added to your shelf', ink: mine ? 'var(--bad)' : 'var(--ink)' } });
+},
+shots: SHOTS.map((x, i) => { const h = has(x[0]), on = s.sel[i] && !h; return { t: x[0], note: h ? (h.own ? 'You already own this' : 'Already saved to buy') : x[1], ink: h ? 'var(--bad)' : 'var(--sub)', bg: TONES[(i * 3 + 1) % 8][0], on, off: !!h, can: !h, fill: on ? 'var(--ink)' : 'transparent', toggle: () => this.setState({ sel: s.sel.map((v, j) => j === i ? !v : v) }) }; }),
+impOff: !picked.length, impDim: picked.length ? 1 : 0.35, impLabel: picked.length ? 'Add ' + picked.length + (picked.length === 1 ? ' book' : ' books') : 'Nothing selected',
+doImport: () => { this.go('shelf', { shut: {}, books: [...picked.map((x) => this.mk(x[0], x[1], x[2], false, { why: 'From an old screenshot.' })), ...s.books] }); this.say('Added ' + picked.length + ' to buy', s.books); },
+last: s.last || 'None yet', bkBg: s.last ? '#b5cce3' : '#e3b04b', backup: () => { this.setState({ last: 'Just now' }); this.say('Sample backup saved'); }, restore: () => this.say('In the real app, you pick your file here'),
+remind: s.remind, toggleRemind: () => this.setState({ remind: !s.remind }),
+toast: s.toast, canUndo: !!s.prev, undo: () => { clearTimeout(this.tm); this.setState({ books: s.prev, toast: '', prev: null }); }
+};
+}
+}
+</script>
+</body>
+</html>

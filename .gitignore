@@ -1,0 +1,41 @@
+*.iml
+.gradle
+/local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+
+# Signing keys and passwords: never commit these
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+keystore.properties
+signing.properties
+secrets.properties
+.env
+
+# My library and my backups
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+shelf-backup*
+/backups
+
+# Build output
+*.apk
+*.aab
+/app/release
+.kotlin
+*.hprof
