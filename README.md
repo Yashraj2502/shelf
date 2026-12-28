@@ -4,7 +4,7 @@
 
 A personal Android app that organises physical books, manga and light novels.
 
-Current version: **0.14** (early)
+Current version: **0.15** (early)
 
 <p>
   <img src="docs/screenshots/shelf-spines.png" width="260" alt="The shelf with spines. All books are pale with a dashed edge, because none have been bought yet.">
@@ -43,11 +43,11 @@ Current version: **0.14** (early)
 - Shows a strip of letters down the side of the shelf, to jump between categories. It is a setting, and turns itself on past 15 categories.
 - Starts with 26 books, all to buy, and fetches their covers the first time it is online.
 
-Tried on a Pixel 7a with Android 16, except for the camera: reading a barcode with it has not been tried on a phone yet.
+Tried on a Pixel 7a with Android 16, except for the camera: reading a barcode with it has not been tried on a phone yet. A separate copy with 1,000 made-up books scrolled smoothly on the same phone.
 
 ## Planned
 
-- Polish: accessibility, large text, animation, and speed with 1,000 books
+- Version 1, after a full review of the code and the checklist in the spec
 
 The full plan is in [docs/SPEC.md](docs/SPEC.md). The pictures in `docs/design/` are the design, not the finished app.
 

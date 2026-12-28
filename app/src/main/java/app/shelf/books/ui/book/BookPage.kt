@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -205,7 +206,7 @@ private fun BookHead(page: BookPage) {
 /** Title and author. They look like headings, and can be edited where they stand. */
 @Composable
 private fun Names(form: BookForm, titleStyle: TextStyle) {
-    Column(Modifier.outdent(6.dp), verticalArrangement = Arrangement.spacedBy((-6).dp)) {
+    Column(Modifier.outdent(6.dp)) {
         PlainTextField(
             label = stringResource(R.string.field_title),
             state = form.title,
@@ -225,7 +226,8 @@ private fun Names(form: BookForm, titleStyle: TextStyle) {
             keyboard = nameKeyboard,
             oneParagraph = true,
             padding = PaddingValues(6.dp),
-            modifier = Modifier.fillMaxWidth(),
+            // The text is lower than a finger needs. The room is below it, so that it stays close to the title.
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
         )
     }
 }
@@ -246,7 +248,8 @@ private fun Rating(form: BookForm, words: Boolean) {
     Column {
         Row(
             Modifier
-                .offset(x = (-4).dp)
+                // The first star itself lines up with the page, not the room around it.
+                .offset(x = if (words) (-4).dp else (-9).dp)
                 .widthIn(max = 240.dp),
         ) {
             for (star in 1..5) {
@@ -255,7 +258,8 @@ private fun Rating(form: BookForm, words: Boolean) {
                 Box(
                     Modifier
                         .weight(1f, fill = false)
-                        .size(if (words) 48.dp else 38.dp, 48.dp)
+                        // Beside a cover on a phone, they share what room there is.
+                        .size(48.dp)
                         .clip(CircleShape)
                         .selectable(selected = star == rating, role = Role.RadioButton) { form.rate(star) }
                         .semantics { contentDescription = name }
@@ -330,19 +334,25 @@ private fun SeriesHead(page: BookPage, actions: BookActions) {
     if (page.shown.isOwned) Rating(page.form, words = false)
 }
 
-private const val PER_ROW = 7
+private val CellGap = 6.dp
+
+/** Seven on most phones, as in the design. Fewer on a narrow one, so that each stays large enough to tap. */
+private fun volumesPerRow(width: Dp) = ((width + CellGap) / 50.dp).toInt().coerceIn(1, 7)
 
 /** The last cell adds a volume that came out. */
 @Composable
 private fun VolumeGrid(page: BookPage) {
     val cells = (1..page.form.volumesOut).toList() + 0
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        for (row in cells.chunked(PER_ROW)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (number in row) {
-                    if (number == 0) NewVolume(page.form) else VolumeCell(page, number)
+    BoxWithConstraints {
+        val perRow = volumesPerRow(maxWidth)
+        Column(verticalArrangement = Arrangement.spacedBy(CellGap)) {
+            for (row in cells.chunked(perRow)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(CellGap)) {
+                    for (number in row) {
+                        if (number == 0) NewVolume(page.form) else VolumeCell(page, number)
+                    }
+                    repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
                 }
-                repeat(PER_ROW - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
