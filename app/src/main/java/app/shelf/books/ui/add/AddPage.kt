@@ -1,6 +1,7 @@
 package app.shelf.books.ui.add
 
 import android.icu.text.ListFormatter
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -28,6 +29,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -40,6 +42,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -72,7 +75,13 @@ import java.util.Locale
 
 /** The Add tab. Once a title is typed, the Save button stands where the pill was. */
 @Composable
-fun AddPage(model: AddViewModel, onOpen: (bookId: Long) -> Unit, onSave: () -> Unit, onCancel: () -> Unit) {
+fun AddPage(
+    model: AddViewModel,
+    onScan: () -> Unit,
+    onOpen: (bookId: Long) -> Unit,
+    onSave: () -> Unit,
+    onCancel: () -> Unit,
+) {
     val form = model.form
     val check = model.check
     Column(
@@ -96,7 +105,7 @@ fun AddPage(model: AddViewModel, onOpen: (bookId: Long) -> Unit, onSave: () -> U
             )
             // Keeps the heading in its place while the button is not there.
             Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
-                if (form.hasTitle) {
+                if (form.hasTitle || form.isbn != null) {
                     Box(
                         Modifier
                             .clip(CircleShape)
@@ -122,8 +131,10 @@ fun AddPage(model: AddViewModel, onOpen: (bookId: Long) -> Unit, onSave: () -> U
                 .padding(start = 20.dp, end = 20.dp, top = 6.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
+            BigButton(stringResource(R.string.add_scan), R.drawable.ic_barcode, FixedColors.Mustard, onScan)
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 TitleField(form)
+                form.isbn?.let { Note(stringResource(R.string.add_scanned, it)) }
                 val details = form.found?.takeIf { sameTitle(it.title, form.title.text.toString()) }
                 if (details != null && details.author.isNotEmpty()) {
                     Note(stringResource(R.string.lookup_found, details.author))
@@ -177,6 +188,23 @@ fun AddPage(model: AddViewModel, onOpen: (bookId: Long) -> Unit, onSave: () -> U
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun BigButton(text: String, @DrawableRes icon: Int, color: Color, onClick: () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(color)
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 100.dp)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Icon(painterResource(icon), contentDescription = null, tint = FixedColors.DarkText)
+        Text(text, style = ShelfType.RowTitle, color = FixedColors.DarkText)
     }
 }
 

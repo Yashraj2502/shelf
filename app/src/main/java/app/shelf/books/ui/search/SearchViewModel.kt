@@ -20,7 +20,8 @@ import app.shelf.books.ShelfApplication
 import app.shelf.books.data.BookRepository
 import app.shelf.books.domain.SearchResult
 import app.shelf.books.domain.search
-import app.shelf.books.domain.withOwned
+import app.shelf.books.domain.takeBack
+import app.shelf.books.domain.withVolume
 import app.shelf.books.ui.Notices
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -59,18 +60,11 @@ class SearchViewModel(
             // The answer on screen may be a moment old.
             val before = books.get(bookId) ?: return@change
             if (number in before.ownedVolumes) return@change
-            val stored = books.save(before.copy(volumes = before.volumes.withOwned(before.ownedVolumes.toSet() + number)))
+            val stored = books.save(before.withVolume(number))
             notices.show(R.string.series_got_volume, stored.title, number) {
                 change(R.string.undo_failed) {
                     val now = books.get(bookId) ?: return@change
-                    val others = now.volumes.filter { it.number != number }
-                    books.save(
-                        now.copy(
-                            volumes = others + listOfNotNull(before.volumes.find { it.number == number }),
-                            // A volume that nobody had heard of also raised how many are out.
-                            volumesOut = if (now.volumesOut == stored.volumesOut) before.volumesOut else now.volumesOut,
-                        ),
-                    )
+                    books.save(now.takeBack(number, before, stored))
                 }
             }
         }

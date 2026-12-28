@@ -17,8 +17,8 @@ data class Found(
 /** The name of a series and the volume, read from a title such as "Akira, Vol. 1". */
 data class VolumeTitle(val series: String, val number: Int)
 
-private val namedVolume = Regex("""^(.+?)[\s,:;(-]*\b(?:volume|vol\.?)\s*#?([0-9]{1,3})\b.*$""", RegexOption.IGNORE_CASE)
-private val bareVolume = Regex("""^(.+?)[\s,:;(#-]+([0-9]{1,3})\)?$""")
+private val namedVolume = Regex("""^(.+?)[\s,:;(-]*\b(?:volume|vol\.?|tome|tomo|band)\s*#?([0-9]{1,3})\b.*$""", RegexOption.IGNORE_CASE)
+private val bareVolume = Regex("""^(.+?)[\s,:;(#第-]+([0-9]{1,3})(?:\)|巻)?$""")
 
 /** [isComic] also reads a bare number at the end. Elsewhere that belongs to the title, as in "Catch-22". */
 fun volumeTitle(title: String, isComic: Boolean): VolumeTitle? {

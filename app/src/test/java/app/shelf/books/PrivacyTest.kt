@@ -14,10 +14,10 @@ class PrivacyTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
 
     @Test
-    fun `the internet is the only thing the app asks for`() {
+    fun `the internet and the camera are the only things the app asks for`() {
         val info = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
         val foreign = info.requestedPermissions.orEmpty().filterNot { it.startsWith(context.packageName) }
-        assertEquals(listOf("android.permission.INTERNET"), foreign - "android.permission.REORDER_TASKS")
+        assertEquals(setOf("android.permission.INTERNET", "android.permission.CAMERA"), foreign.toSet() - "android.permission.REORDER_TASKS")
     }
 
     @Test

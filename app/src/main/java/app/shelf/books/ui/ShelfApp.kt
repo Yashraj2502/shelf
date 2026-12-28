@@ -38,11 +38,15 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.shelf.books.domain.NewBook
+import app.shelf.books.domain.toNewBook
 import app.shelf.books.ui.add.AddPage
 import app.shelf.books.ui.add.AddViewModel
 import app.shelf.books.ui.book.BookPageView
 import app.shelf.books.ui.book.BookViewModel
 import app.shelf.books.ui.book.actions
+import app.shelf.books.ui.scan.ScanPage
+import app.shelf.books.ui.scan.ScanViewModel
 import app.shelf.books.ui.search.SearchPage
 import app.shelf.books.ui.search.SearchViewModel
 import app.shelf.books.ui.shelf.ShelfPage
@@ -59,6 +63,7 @@ fun ShelfApp(
     model: BookViewModel = viewModel(factory = BookViewModel.Factory),
     add: AddViewModel = viewModel(factory = AddViewModel.Factory),
     search: SearchViewModel = viewModel(factory = SearchViewModel.Factory),
+    scan: ScanViewModel = viewModel(factory = ScanViewModel.Factory),
 ) {
     val pager = rememberPagerState { Tab.entries.size }
     val scope = rememberCoroutineScope()
@@ -89,7 +94,7 @@ fun ShelfApp(
             beyondViewportPageCount = Tab.entries.size - 1,
             key = { Tab.entries[it] },
             userScrollEnabled = !writing,
-            modifier = Modifier.behind(page != null),
+            modifier = Modifier.behind(page != null || scan.isOpen),
         ) { page ->
             when (Tab.entries[page]) {
                 Tab.Shelf -> ShelfPage(
@@ -103,6 +108,10 @@ fun ShelfApp(
                 )
                 Tab.Add -> AddPage(
                     model = add,
+                    onScan = {
+                        focus.clearFocus()
+                        scan.open()
+                    },
                     onOpen = {
                         focus.clearFocus()
                         model.open(it)
@@ -135,13 +144,31 @@ fun ShelfApp(
             exit = fadeOut(),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .behind(page != null),
+                .behind(page != null || scan.isOpen),
         ) {
             TabPill(
                 // Follows the finger during a swipe, not only the final page.
                 position = { pager.currentPage + pager.currentPageOffsetFraction },
                 selected = Tab.entries[pager.targetPage],
                 onSelect = goTo,
+            )
+        }
+        // The book's page lies on top of this one, and back closes that first.
+        BackHandler(enabled = scan.isOpen && page == null && !WindowInsets.isImeVisible, onBack = scan::close)
+        AnimatedVisibility(scan.isOpen, enter = fadeIn(tween(180)), exit = fadeOut(tween(160)), modifier = Modifier.behind(page != null)) {
+            ScanPage(
+                model = scan,
+                active = page == null,
+                onDone = {
+                    scan.close()
+                    goTo(Tab.Shelf)
+                },
+                onOpen = model::open,
+                onEdit = { isbn, edition ->
+                    add.start(edition?.toNewBook() ?: NewBook(owned = true, isbn = isbn))
+                    scan.close()
+                    goTo(Tab.Add)
+                },
             )
         }
         OpenPage(model)

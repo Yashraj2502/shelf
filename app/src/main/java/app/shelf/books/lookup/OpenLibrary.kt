@@ -2,8 +2,11 @@ package app.shelf.books.lookup
 
 import android.os.SystemClock
 import app.shelf.books.BuildConfig
+import app.shelf.books.domain.Edition
 import app.shelf.books.domain.Found
 import app.shelf.books.domain.isManga
+import app.shelf.books.domain.languageName
+import app.shelf.books.domain.languageOfIsbn
 import app.shelf.books.domain.matchKey
 import app.shelf.books.domain.volumeTitle
 import kotlinx.coroutines.delay
@@ -15,9 +18,10 @@ import org.json.JSONObject
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.net.URLEncoder
+import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Asks openlibrary.org about a book. It gets the words I typed, or the number of a cover, and nothing else.
+ * Asks openlibrary.org about a book. It gets the words I typed, an ISBN, or the number of a cover, and nothing else.
  *
  * Its rules (https://openlibrary.org/developers/api): say who is asking, keep the answers, and at most
  * one question a second, or three with a contact address.
@@ -53,6 +57,53 @@ class OpenLibrary(
         }
         synchronized(answers) { answers[words] = found }
         return found
+    }
+
+    private val editions = ConcurrentHashMap<String, Edition>()
+
+    /** The book with this ISBN, or null if it is not known there. Throws an [IOException] when there is no answer. */
+    suspend fun byIsbn(isbn: String): Edition? {
+        editions[isbn]?.let { return it }
+        val work = json("https://openlibrary.org/search.json?q=isbn:$isbn&limit=1&fields=$FIELDS")
+            ?.optJSONArray("docs").objects().firstOrNull()
+        // The search only knows the original title. This knows the book in my hand.
+        val edition = json("https://openlibrary.org/isbn/$isbn.json")
+        return readEdition(isbn, work ?: JSONObject(), edition ?: JSONObject())?.also { editions[isbn] = it }
+    }
+
+    /** Null when there is no such page. */
+    private suspend fun json(address: String): JSONObject? = try {
+        JSONObject(get(address, maxBytes = 2_000_000).decodeToString())
+    } catch (_: FileNotFoundException) {
+        null
+    } catch (e: JSONException) {
+        throw IOException("The answer could not be understood", e)
+    }
+
+    private fun readEdition(isbn: String, work: JSONObject, edition: JSONObject): Edition? {
+        val original = work.text("title")?.let(::tidyTitle)
+        val title = edition.text("title")?.let(::tidyTitle) ?: original ?: return null
+        val subjects = work.optJSONArray("subject").texts().take(MAX_SUBJECTS)
+        val isComic = isManga(subjects)
+        val volume = volumeTitle(title, isComic)
+        val number = volume?.number ?: original?.let { volumeTitle(it, isComic) }?.number
+        val code = edition.optJSONArray("languages").objects().firstNotNullOfOrNull { it.text("key") }?.substringAfterLast('/')
+        val covers = edition.optJSONArray("covers")
+        return Edition(
+            isbn = isbn,
+            found = Found(
+                title = (volume?.series ?: title).take(MAX_TEXT).ifBlank { return null },
+                author = work.optJSONArray("author_name").texts().firstOrNull().orEmpty().take(MAX_TEXT),
+                year = work.optInt("first_publish_year").takeIf { it != 0 },
+                isSeries = number != null,
+                subjects = subjects,
+                coverId = listOf(covers?.optLong(0) ?: 0, work.optLong("cover_i")).firstOrNull { it > 0 },
+                pageCount = listOf(edition.optInt("number_of_pages"), work.optInt("number_of_pages_median"))
+                    .firstOrNull { it > 0 && number == null },
+            ),
+            volume = number,
+            language = code?.let(::languageName) ?: languageOfIsbn(isbn),
+        )
     }
 
     /** The picture of a cover. Throws a [FileNotFoundException] when there is none. */

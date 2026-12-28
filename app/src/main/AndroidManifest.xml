@@ -4,6 +4,10 @@
     <!-- Only for looking up a book on openlibrary.org. See lookup/Http.kt. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Only for reading barcodes while the scan page is open. No picture is stored. See scan/BarcodeCamera.kt. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+
     <application
         android:name=".ShelfApplication"
         android:allowBackup="false"

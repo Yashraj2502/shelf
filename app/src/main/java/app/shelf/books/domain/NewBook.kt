@@ -20,6 +20,8 @@ data class NewBook(
     val filled: Filled = Filled(),
     /** The suggestion I picked. */
     val found: Found? = null,
+    /** From the barcode, if I came here from scanning. */
+    val isbn: String? = null,
 ) {
     /** The suggestion, as long as the title is still the one I picked. */
     val details: Found? get() = found?.takeIf { sameTitle(it.title, title) }
@@ -139,7 +141,9 @@ fun NewBook.toBook(check: NewBookCheck): Book = Book(
     why = why,
     link = link,
     pageCount = details?.pageCount?.takeUnless { check.isSeries },
-    volumes = check.volumes.orEmpty().map { Volume(it, owned = true) },
+    isbn = isbn.takeUnless { check.isSeries || check.isGift },
+    // I scanned one book, so the number belongs to a volume only if there is one.
+    volumes = check.volumes.orEmpty().let { all -> all.map { Volume(it, owned = true, isbn = isbn.takeIf { all.size == 1 }) } },
 )
 
 /** The book from my list, now mine, with what I typed added to it. Nothing I wrote before is lost. */
@@ -148,6 +152,7 @@ fun NewBook.markOwned(saved: Book): Book {
     val spareLink = newLink.takeIf { saved.link.isNotBlank() && it != saved.link }
     return saved.copy(
         owned = true,
+        isbn = saved.isbn ?: isbn,
         author = author.ifBlank { saved.author },
         category = category.ifBlank { saved.category },
         subCategory = subCategory.ifBlank { saved.subCategory },

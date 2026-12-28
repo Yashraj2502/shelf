@@ -166,9 +166,18 @@ class AddViewModel(
         notices.show(R.string.add_cleared) { giveBack(typed) }
     }
 
-    /** Starts a new book with a title from Search. What I had begun here before is worth more, so that stays. */
-    fun start(title: String) {
-        if (form.draft().isEmpty) form.show(NewBook(title = title.trim())) else notices.show(R.string.add_unfinished)
+    /** Starts with a title from Search. What I had begun here before is worth more, so that stays. */
+    fun start(title: String) = start(NewBook(title = title.trim()))
+
+    /** Starts with what is known about a book I scanned. */
+    fun start(book: NewBook) {
+        // Another scan without a title is nothing I wrote.
+        if (!form.draft().copy(isbn = null, owned = false).isEmpty) {
+            notices.show(R.string.add_unfinished)
+            return
+        }
+        if (book.found != null) knownTitle = book.title
+        form.show(book)
     }
 
     /** Never overwrites something I have started typing since. */

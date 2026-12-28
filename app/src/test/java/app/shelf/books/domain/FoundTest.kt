@@ -11,6 +11,9 @@ class FoundTest {
     @Test
     fun `reads the series and the volume from a title`() {
         fun read(title: String, comic: Boolean = true) = volumeTitle(title, comic)?.let { it.series to it.number }
+        assertEquals("One Piece - Édition originale" to 1, read("One Piece - Édition originale Tome 01"))
+        assertEquals("One Piece" to 3, read("One Piece, Band 3", comic = false))
+        assertEquals("ワンピース" to 3, read("ワンピース 第3巻"))
         assertEquals("Akira" to 1, read("Akira, Vol. 1", comic = false))
         assertEquals("One Piece" to 2, read("One Piece, Vol. 2: Buggy the Clown"))
         assertEquals("One Piece" to 4, read("One Piece Volume 4"))

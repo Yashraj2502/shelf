@@ -28,6 +28,8 @@ class AddForm {
     var gift by mutableStateOf(false)
         private set
     var found by mutableStateOf<Found?>(null)
+    var isbn by mutableStateOf<String?>(null)
+        private set
     private var filled by mutableStateOf(Filled())
 
     val hasTitle: Boolean get() = title.text.isNotBlank()
@@ -47,6 +49,7 @@ class AddForm {
         language = language.text.toString(),
         filled = filled,
         found = found,
+        isbn = isbn,
     )
 
     fun show(draft: NewBook) {
@@ -64,6 +67,7 @@ class AddForm {
         language.show(draft.language)
         filled = draft.filled
         found = draft.found
+        isbn = draft.isbn
     }
 
     /** A copy for someone else is not one that I have. */

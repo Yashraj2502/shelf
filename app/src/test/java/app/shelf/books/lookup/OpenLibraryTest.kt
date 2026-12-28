@@ -2,6 +2,7 @@ package app.shelf.books.lookup
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.shelf.books.FakeWeb
+import app.shelf.books.domain.Edition
 import app.shelf.books.domain.Found
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -108,6 +109,41 @@ class OpenLibraryTest {
         testScheduler.advanceTimeBy(30_001)
         library.search("Emma")
         assertEquals(2, web.asked.size)
+    }
+
+    @Test
+    fun `an ISBN gives the edition in my hand, not the original`() = runTest {
+        web.answer = {
+            if ("search.json" in it) {
+                json(
+                    """{"docs": [{"title": "犬夜叉 23", "author_name": ["高橋留美子"], "cover_i": 5274190, "first_publish_year": 2001,
+                    "number_of_pages_median": 188, "subject": ["Comics & graphic novels, manga, fantasy"]}]}""",
+                )
+            } else {
+                json("""{"title": "InuYasha, Volume 23", "covers": [764812], "languages": [{"key": "/languages/eng"}], "number_of_pages": 192}""")
+            }
+        }
+        val library = library()
+        val expected = Edition(
+            "9781421500249",
+            Found("InuYasha", "高橋留美子", 2001, true, listOf("Comics & graphic novels, manga, fantasy"), 764812, null),
+            23,
+            "English",
+        )
+        assertEquals(expected, library.byIsbn("9781421500249"))
+        assertEquals(expected, library.byIsbn("9781421500249"))
+        assertEquals("asked once", 2, web.asked.size)
+        assertEquals("https://openlibrary.org/isbn/9781421500249.json", web.asked.last())
+    }
+
+    @Test
+    fun `an ISBN may be known by half, or not at all`() = runTest {
+        web.answer = { if ("search.json" in it) json("""{"docs": [{"title": "Emma", "number_of_pages_median": 457}]}""") else Answer(404) }
+        assertEquals(Edition("9780141439587", Found("Emma", pageCount = 457), null, "English"), library().byIsbn("9780141439587"))
+        web.answer = { if ("search.json" in it) json("""{"docs": []}""") else Answer(404) }
+        assertEquals(null, library().byIsbn("9780141439587"))
+        web.answer = { throw IOException("No connection") }
+        fails { library().byIsbn("9780141439587") }
     }
 
     @Test

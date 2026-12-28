@@ -146,6 +146,7 @@ private fun NewBook.toJson(): String = JSONObject()
     .put("filledCategory", filled.category)
     .put("filledSubCategory", filled.subCategory)
     .putOpt("found", found?.toJson())
+    .putOpt("isbn", isbn)
     .toString()
 
 private fun newBookFromJson(text: String): NewBook = with(JSONObject(text)) {
@@ -164,6 +165,7 @@ private fun newBookFromJson(text: String): NewBook = with(JSONObject(text)) {
         language = getString("language"),
         filled = Filled(getString("filledAuthor"), getString("filledCategory"), getString("filledSubCategory")),
         found = optJSONObject("found")?.let(::foundFromJson),
+        isbn = text("isbn"),
     )
 }
 

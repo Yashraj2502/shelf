@@ -100,6 +100,8 @@
     <string name="add_title">Add a book</string>
     <string name="add_cancel">Cancel</string>
     <string name="add_title_hint">The only thing a book needs</string>
+    <string name="add_scan">Scan barcode</string>
+    <string name="add_scanned">Scanned: ISBN %1$s</string>
     <string name="add_series">Series with volumes</string>
     <string name="add_have_it">I already have it</string>
     <string name="add_volumes">Volumes I have</string>
@@ -132,6 +134,33 @@
     <string name="add_cleared">What you typed was cleared</string>
     <string name="add_not_saved">That could not be saved. What you typed is still here, so you can try again.</string>
     <string name="add_unfinished">Finish or cancel this book first</string>
+
+    <string name="scan_title">Scan books</string>
+    <string name="scan_done">Done</string>
+    <string name="scan_help">Hold the barcode of a book in the frame.</string>
+    <string name="scan_not_a_book">That is not a book’s barcode. Look for one that starts with 978.</string>
+    <string name="scan_refused">Shelf may not use the camera, so type the ISBN. It is the number at the barcode.</string>
+    <string name="scan_camera_failed">The camera did not start. You can type the ISBN. It is the number at the barcode.</string>
+    <string name="scan_allow">Allow the camera</string>
+    <string name="scan_type">Type the ISBN instead</string>
+    <string name="scan_isbn">ISBN</string>
+    <string name="scan_isbn_hint">978…</string>
+    <string name="scan_isbn_mistake">That is not a complete ISBN. It has 10 or 13 digits.</string>
+    <string name="scan_look_up">Look it up</string>
+    <string name="scan_number">ISBN %1$s</string>
+    <string name="scan_unknown">Open Library does not know this book</string>
+    <string name="scan_no_answer">Open Library did not answer</string>
+    <string name="scan_again">Try again</string>
+    <string name="scan_by_hand">Type it in yourself</string>
+    <string name="scan_new">Not in your books yet. Goes to %1$s.</string>
+    <string name="scan_new_series">A new series. Goes to %1$s.</string>
+    <string name="scan_add">Add to my shelf</string>
+    <string name="scan_edit">Change something first</string>
+    <string name="scan_open">Open it</string>
+    <string name="scan_to_buy">This is on your list to buy</string>
+    <string name="scan_owned_volume">You already have volume %1$d</string>
+    <string name="scan_added">Added to your shelf</string>
+    <string name="scan_added_volume">Added volume %1$d to your shelf</string>
 
     <string name="search_title">Do I have it?</string>
     <string name="search_hint">Title, “to buy”, or Lantern 6</string>

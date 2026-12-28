@@ -262,7 +262,7 @@ class BookRepositoryTest {
         assertEquals(draft, DraftStore(store, scope).read())
 
         val new = NewBook("ア\"\n", "A", false, true, true, "1-", "x", "W", "L", "C", "S", "J", Filled("a", "c", "s"),
-            Found("T", "A", 1999, true, listOf("x", "y"), 7, 8))
+            Found("T", "A", 1999, true, listOf("x", "y"), 7, 8), "9780141439587")
         for (typed in listOf(new, new.copy(series = null, found = Found("T")), NewBook(why = "Only this"))) {
             drafts.putNew(typed)
             withTimeout(5_000) { store.data.first { drafts.readNew() == typed } }
