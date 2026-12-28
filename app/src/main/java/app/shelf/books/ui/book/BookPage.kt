@@ -69,15 +69,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import app.shelf.books.R
+import app.shelf.books.domain.Found
 import app.shelf.books.domain.webAddress
 import app.shelf.books.ui.BookCover
 import app.shelf.books.ui.FieldLabel
 import app.shelf.books.ui.FieldShape
 import app.shelf.books.ui.FullRun
 import app.shelf.books.ui.LabelledField
+import app.shelf.books.ui.Lookup
 import app.shelf.books.ui.MainButton
 import app.shelf.books.ui.PlainTextField
 import app.shelf.books.ui.SideBySide
+import app.shelf.books.ui.Suggestions
 import app.shelf.books.ui.TextBox
 import app.shelf.books.ui.dashedOutline
 import app.shelf.books.ui.largeText
@@ -99,10 +102,12 @@ class BookActions(
     val gotNextVolume: () -> Unit,
     val remove: () -> Unit,
     val linkNotOpened: () -> Unit,
+    val lookUp: () -> Unit = {},
+    val pick: (Found) -> Unit = {},
 )
 
 fun BookViewModel.actions() =
-    BookActions(::leave, ::discard, ::save, ::bought, ::notMine, ::gotNextVolume, ::remove, ::linkNotOpened)
+    BookActions(::leave, ::discard, ::save, ::bought, ::notMine, ::gotNextVolume, ::remove, ::linkNotOpened, ::lookUp, ::pick)
 
 @Composable
 fun BookPageView(page: BookPage, actions: BookActions) {
@@ -139,6 +144,19 @@ fun BookPageView(page: BookPage, actions: BookActions) {
             ) {
                 if (page.book.isSeries) SeriesHead(page, actions) else BookHead(page)
                 Fields(page, actions)
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (page.lookup != Lookup.Asking) {
+                        Box(Modifier.outdent(8.dp)) {
+                            BarButton(
+                                text = stringResource(R.string.lookup_again),
+                                style = ShelfType.TextButton,
+                                color = ShelfTheme.colors.ink,
+                                onClick = actions.lookUp,
+                            )
+                        }
+                    }
+                    Suggestions(page.lookup, actions.pick)
+                }
                 if (page.book.owned) {
                     Box(Modifier.outdent(8.dp)) {
                         BarButton(
@@ -178,6 +196,7 @@ private fun BookHead(page: BookPage) {
             authorStyle = ShelfType.BigCoverAuthor,
             corner = 5.dp,
             padding = PaddingValues(horizontal = 12.dp, vertical = 14.dp),
+            evenToBuy = true,
             modifier = Modifier.size(138.dp, 206.dp),
         )
     }

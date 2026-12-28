@@ -20,10 +20,15 @@ import app.shelf.books.data.BookRepository
 import app.shelf.books.data.DraftStore
 import app.shelf.books.domain.Book
 import app.shelf.books.domain.BookDraft
+import app.shelf.books.domain.Found
 import app.shelf.books.domain.ShelfOrder
 import app.shelf.books.domain.Volumes
 import app.shelf.books.domain.sameTitle
+import app.shelf.books.domain.shelfFor
 import app.shelf.books.domain.withOwned
+import app.shelf.books.lookup.Covers
+import app.shelf.books.lookup.OpenLibrary
+import app.shelf.books.ui.Lookup
 import app.shelf.books.ui.Notices
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -31,6 +36,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.io.FileNotFoundException
+import java.io.IOException
 
 enum class SaveStep { Editing, Saving, Saved }
 
@@ -50,6 +57,7 @@ data class BookPage(
     /** Set while the page asks what to do with unsaved changes. */
     val asking: Leave? = null,
     @param:StringRes val problem: Int? = null,
+    val lookup: Lookup = Lookup.Off,
 ) {
     val draft: BookDraft get() = form.draft()
 
@@ -69,6 +77,8 @@ class BookViewModel(
     private val drafts: DraftStore,
     private val notices: Notices,
     private val saved: SavedStateHandle,
+    private val openLibrary: OpenLibrary,
+    private val covers: Covers,
 ) : ViewModel() {
     /** Null when no book is open. */
     var page by mutableStateOf<BookPage?>(null)
@@ -80,6 +90,7 @@ class BookViewModel(
     private var watching: Job? = null
     private var closing: Job? = null
     private var buying: Job? = null
+    private var looking: Job? = null
 
     /** Opens the page again that I was on when the app was closed, with my unfinished draft. */
     private val restoring = viewModelScope.launch {
@@ -96,6 +107,7 @@ class BookViewModel(
     }
 
     private suspend fun show(bookId: Long, draft: BookDraft? = null) {
+        looking?.cancel()
         closing?.cancel()
         val all = books.books.first()
         val book = all.find { it.id == bookId } ?: return close()
@@ -112,6 +124,7 @@ class BookViewModel(
     }
 
     private fun close() {
+        looking?.cancel()
         watching?.cancel()
         closing?.cancel()
         page = null
@@ -289,6 +302,42 @@ class BookViewModel(
         }
     }
 
+    /** Asks for the cover and details again. What I pick is a change like any other, until I save it. */
+    fun lookUp() {
+        val now = page ?: return
+        looking?.cancel()
+        looking = viewModelScope.launch {
+            page = page?.copy(lookup = Lookup.Asking)
+            val answer = Lookup.of { openLibrary.search("${now.draft.title} ${now.draft.author}") }
+            page = page?.copy(lookup = answer)
+        }
+    }
+
+    /** Fills in what is empty, and takes the cover. */
+    fun pick(suggestion: Found) {
+        val now = page ?: return
+        looking?.cancel()
+        looking = viewModelScope.launch {
+            now.form.fillGaps(suggestion, shelfFor(suggestion.subjects, books.books.first()))
+            val coverId = suggestion.coverId
+            if (coverId == null) {
+                page = page?.copy(lookup = Lookup.NoCover)
+                return@launch
+            }
+            page = page?.copy(lookup = Lookup.Asking)
+            try {
+                now.form.looks = covers.fetch(coverId)
+                page = page?.copy(lookup = Lookup.Off)
+            } catch (e: FileNotFoundException) {
+                Log.w(TAG, "No cover", e)
+                page = page?.copy(lookup = Lookup.NoCover)
+            } catch (e: IOException) {
+                Log.w(TAG, "The cover did not arrive", e)
+                page = page?.copy(lookup = Lookup.CoverFailed)
+            }
+        }
+    }
+
     fun landed() {
         landing = null
     }
@@ -333,7 +382,14 @@ class BookViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val container = (this[APPLICATION_KEY] as ShelfApplication).container
-                BookViewModel(container.books, container.drafts, container.notices, createSavedStateHandle())
+                BookViewModel(
+                    container.books,
+                    container.drafts,
+                    container.notices,
+                    createSavedStateHandle(),
+                    container.openLibrary,
+                    container.covers,
+                )
             }
         }
     }

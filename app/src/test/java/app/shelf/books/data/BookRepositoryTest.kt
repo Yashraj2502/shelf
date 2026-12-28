@@ -10,6 +10,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.shelf.books.domain.Book
 import app.shelf.books.domain.BookDraft
 import app.shelf.books.domain.Filled
+import app.shelf.books.domain.Found
+import app.shelf.books.domain.Looks
 import app.shelf.books.domain.NewBook
 import app.shelf.books.domain.Volume
 import kotlinx.coroutines.CoroutineScope
@@ -194,6 +196,24 @@ class BookRepositoryTest {
     }
 
     @Test
+    fun `a cover that arrives later is kept, and never replaces one`() = runBlocking {
+        val emma = all().single { it.title == "Emma" }
+        time = 9_000
+        books.attachCover(emma.id, Looks("covers/a.jpg", 1, 2))
+        val covered = books.get(emma.id)!!
+        assertEquals(Looks("covers/a.jpg", 1, 2), covered.looks)
+        assertEquals("not a change of mine", emma.updatedAt, covered.updatedAt)
+        // The page was opened before the cover arrived.
+        assertEquals(covered.looks, books.save(emma.copy(why = "x")).looks)
+        books.attachCover(emma.id, Looks("covers/b.jpg", 3, 4))
+        assertEquals("covers/a.jpg", books.get(emma.id)?.coverPath)
+        assertEquals("covers/c.jpg", books.save(covered.withLooks(Looks("covers/c.jpg"))).coverPath)
+        books.remove(emma.id)
+        books.attachCover(emma.id, Looks("covers/d.jpg"))
+        assertNull(books.get(emma.id))
+    }
+
+    @Test
     fun `a gift comes back as a gift, and is never mine`() = runBlocking {
         val gift = books.add(Book(title = "Emma", isGift = true, owned = true))
         reopen()
@@ -234,21 +254,27 @@ class BookRepositoryTest {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val file = File(context.filesDir, "test-drafts.preferences_pb")
         val store = PreferenceDataStoreFactory.create(scope = scope) { file }
-        val draft = BookDraft.of(series.copy(id = 7, title = "ア\"\n")).copy(ownedVolumes = setOf(1, 5), rating = 3)
+        val draft = BookDraft.of(series.copy(id = 7, title = "ア\"\n")).copy(ownedVolumes = setOf(1, 5), rating = 3, pageCount = 9, looks = Looks("covers/a.jpg", -5, 6))
         val drafts = DraftStore(store, scope)
         assertNull(drafts.read())
         drafts.put(draft)
         withTimeout(5_000) { store.data.first { it.asMap().isNotEmpty() } }
         assertEquals(draft, DraftStore(store, scope).read())
 
-        val new = NewBook("ア\"\n", "A", false, true, true, "1-", "x", "W", "L", "C", "S", "J", Filled("a", "c", "s"))
-        for (typed in listOf(new, new.copy(series = null), NewBook(why = "Only this"))) {
+        val new = NewBook("ア\"\n", "A", false, true, true, "1-", "x", "W", "L", "C", "S", "J", Filled("a", "c", "s"),
+            Found("T", "A", 1999, true, listOf("x", "y"), 7, 8))
+        for (typed in listOf(new, new.copy(series = null, found = Found("T")), NewBook(why = "Only this"))) {
             drafts.putNew(typed)
             withTimeout(5_000) { store.data.first { drafts.readNew() == typed } }
         }
         assertEquals("the other draft is untouched", draft, drafts.read())
         store.edit { it[stringPreferencesKey("new_book")] = "[]" }
         assertNull(drafts.readNew())
+
+        val old = JSONObject(store.data.first()[stringPreferencesKey("book")]!!)
+        for (added in listOf("pageCount", "coverPath", "spineColor", "spineTextColor")) old.remove(added)
+        store.edit { it[stringPreferencesKey("book")] = old.toString() }
+        assertEquals("one from before v0.7", draft.copy(pageCount = null, looks = Looks()), drafts.read())
 
         store.edit { it[stringPreferencesKey("book")] = "{\"bookId\": 7" }
         assertNull(drafts.read())

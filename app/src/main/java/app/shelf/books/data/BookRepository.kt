@@ -1,6 +1,7 @@
 package app.shelf.books.data
 
 import app.shelf.books.domain.Book
+import app.shelf.books.domain.Looks
 import app.shelf.books.domain.joinShelf
 import app.shelf.books.domain.sameTitle
 import kotlinx.coroutines.flow.Flow
@@ -41,7 +42,9 @@ class BookRepository(
             before != null && before.isSeries && it.isSeries && it.id != before.id && sameTitle(it.title, before.title)
         }
         val ids = languages.map { it.id } + book.id
-        val changed = book.tidy().onExistingShelves(all.filter { it.id !in ids }).copy(updatedAt = time)
+        // A cover may have arrived since the page was opened.
+        val withCover = if (book.coverPath == null && before != null) book.withLooks(before.looks) else book
+        val changed = withCover.tidy().onExistingShelves(all.filter { it.id !in ids }).copy(updatedAt = time)
         val moved = languages.map {
             it.copy(
                 title = if (changed.title != before?.title) changed.title else it.title,
@@ -51,6 +54,11 @@ class BookRepository(
         }.filter { it !in languages }.map { it.copy(updatedAt = time) }
         dao.update(changed.toEntity(), changed.volumeRows(), others = moved.map { it.toEntity() })
         return changed
+    }
+
+    /** Gives a book its first cover. This is not a change of mine, so the book does not count as edited. */
+    suspend fun attachCover(id: Long, looks: Looks) {
+        dao.attachCover(id, looks.coverPath, looks.spineColor, looks.spineTextColor)
     }
 
     suspend fun remove(id: Long) {

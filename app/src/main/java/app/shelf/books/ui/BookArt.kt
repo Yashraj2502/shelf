@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -14,6 +15,11 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -30,7 +36,10 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -49,6 +58,8 @@ import app.shelf.books.ui.theme.BookTone
 import app.shelf.books.ui.theme.ShelfTheme
 import app.shelf.books.ui.theme.ShelfType
 import app.shelf.books.ui.theme.bookTones
+import coil3.compose.AsyncImage
+import java.io.File
 
 /** The colours of a book: its own if it has them, otherwise some that always stay the same for its id. */
 @Composable
@@ -57,7 +68,15 @@ fun Book.tone(): BookTone {
     val tones = bookTones(ShelfTheme.colors.isDark)
     val tone = tones[Math.floorMod(id * 5 + 2, tones.size)]
     val color = spineColor ?: return tone
-    return tone.copy(background = Color(color), text = Color(spineTextColor ?: return tone))
+    val background = Color(color)
+    // The drawn waves of a series are in shades of its cover. White numbers stand on the darkest one.
+    return BookTone(
+        background = background,
+        text = Color(spineTextColor ?: return tone),
+        wave = lerp(background, Color.Black, 0.3f),
+        sun = lerp(background, Color.White, 0.6f),
+        deepWave = lerp(background, Color.Black, 0.65f),
+    )
 }
 
 /** What TalkBack reads for a book, such as "Emma, Jane Austen, owned". */
@@ -162,7 +181,7 @@ private fun SpineText(text: String, style: TextStyle, color: Color) {
     )
 }
 
-/** The front of a book. Until there is a real cover, it shows a drawn sun and waves. */
+/** The front of a book. Without a real cover, it shows a drawn sun and waves. */
 @Composable
 fun BookCover(
     book: Book,
@@ -175,7 +194,42 @@ fun BookCover(
     corner: Dp = 4.dp,
     onShelf: Boolean = false,
     padding: PaddingValues = PaddingValues(start = 9.dp, end = 4.dp, top = 11.dp, bottom = 11.dp),
+    /** On the shelf a book to buy is only an outline. Its page shows the real cover, to know it in a shop. */
+    evenToBuy: Boolean = false,
 ) {
+    val picture = book.coverPath?.takeIf { book.isOwned || evenToBuy }
+    var missing by remember(picture) { mutableStateOf(false) }
+    if (picture != null && !missing) {
+        val lowerCorner = if (onShelf) 0.dp else corner
+        Box(
+            modifier
+                .clearAndSetSemantics { contentDescription = spoken }
+                .clip(RoundedCornerShape(corner, corner, lowerCorner, lowerCorner))
+                .background(book.tone().background),
+        ) {
+            AsyncImage(
+                model = File(LocalContext.current.filesDir, picture),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                onError = { missing = true },
+                modifier = Modifier.fillMaxSize(),
+            )
+            // A cover says who wrote it, but not how many volumes I have.
+            if (book.isSeries) {
+                Text(
+                    text = foot,
+                    style = authorStyle,
+                    color = Color.White,
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .fillMaxWidth()
+                        .background(Color.Black.copy(alpha = 0.7f))
+                        .padding(horizontal = 9.dp, vertical = 6.dp),
+                )
+            }
+        }
+        return
+    }
     val tone = book.tone()
     val ink = ShelfTheme.colors.ink
     Box(

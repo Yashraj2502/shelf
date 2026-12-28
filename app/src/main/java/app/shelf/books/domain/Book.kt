@@ -35,9 +35,17 @@ data class Book(
 ) {
     val ownedVolumes: List<Int> get() = volumes.filter { it.owned }.map { it.number }.sorted()
 
+    val looks: Looks get() = Looks(coverPath, spineColor, spineTextColor)
+
+    fun withLooks(looks: Looks) =
+        copy(coverPath = looks.coverPath, spineColor = looks.spineColor, spineTextColor = looks.spineTextColor)
+
     /** A series is owned when I have at least one volume. */
     val isOwned: Boolean get() = if (isSeries) volumes.any { it.owned } else owned
 }
+
+/** How a book looks when it has a cover. */
+data class Looks(val coverPath: String? = null, val spineColor: Int? = null, val spineTextColor: Int? = null)
 
 data class Volume(
     val number: Int,

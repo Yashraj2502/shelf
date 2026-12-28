@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.shelf.books.domain.Filled
+import app.shelf.books.domain.Found
 import app.shelf.books.domain.NewBook
 
 /** The fields of the Add tab, as they stand on the screen. */
@@ -26,6 +27,7 @@ class AddForm {
         private set
     var gift by mutableStateOf(false)
         private set
+    var found by mutableStateOf<Found?>(null)
     private var filled by mutableStateOf(Filled())
 
     val hasTitle: Boolean get() = title.text.isNotBlank()
@@ -44,6 +46,7 @@ class AddForm {
         subCategory = subCategory.text.toString(),
         language = language.text.toString(),
         filled = filled,
+        found = found,
     )
 
     fun show(draft: NewBook) {
@@ -60,6 +63,7 @@ class AddForm {
         subCategory.show(draft.subCategory)
         language.show(draft.language)
         filled = draft.filled
+        found = draft.found
     }
 
     /** A copy for someone else is not one that I have. */
@@ -71,6 +75,12 @@ class AddForm {
     fun toggleGift() {
         gift = !gift
         if (gift) owned = false
+    }
+
+    /** The author and the shelf follow by themselves, see [fill]. */
+    fun pick(suggestion: Found) {
+        found = suggestion
+        title.show(suggestion.title)
     }
 
     /** Fills in what a book with this title already says, but only where I typed nothing myself. */

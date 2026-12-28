@@ -55,11 +55,14 @@ import app.shelf.books.domain.Match
 import app.shelf.books.domain.NewBookCheck
 import app.shelf.books.domain.Volumes
 import app.shelf.books.domain.isUnsorted
+import app.shelf.books.domain.sameTitle
 import app.shelf.books.ui.FieldLabel
 import app.shelf.books.ui.LabelledField
 import app.shelf.books.ui.MainButton
+import app.shelf.books.ui.Note
 import app.shelf.books.ui.PlainTextField
 import app.shelf.books.ui.SideBySide
+import app.shelf.books.ui.Suggestions
 import app.shelf.books.ui.linkKeyboard
 import app.shelf.books.ui.nameKeyboard
 import app.shelf.books.ui.theme.FixedColors
@@ -119,7 +122,14 @@ fun AddPage(model: AddViewModel, onOpen: (bookId: Long) -> Unit, onSave: () -> U
                 .padding(start = 20.dp, end = 20.dp, top = 6.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            TitleField(form)
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                TitleField(form)
+                val details = form.found?.takeIf { sameTitle(it.title, form.title.text.toString()) }
+                if (details != null && details.author.isNotEmpty()) {
+                    Note(stringResource(R.string.lookup_found, details.author))
+                }
+                if (check.match == null) Suggestions(model.lookup, model::pick)
+            }
             check.match?.let { MatchBox(it, check, form, onOpen) }
             Copies(form, check)
             LabelledField(
@@ -341,16 +351,6 @@ private fun Shelf(form: AddForm, check: NewBookCheck) {
         )
         if (check.newShelf != null) Note(stringResource(R.string.add_new_shelf))
     }
-}
-
-@Composable
-private fun Note(text: String) {
-    Text(
-        text = text,
-        style = ShelfType.FieldNote,
-        color = ShelfTheme.colors.secondary,
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-    )
 }
 
 @Composable

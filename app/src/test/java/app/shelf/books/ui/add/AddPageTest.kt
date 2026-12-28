@@ -24,12 +24,17 @@ import androidx.compose.ui.test.swipeRight
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.shelf.books.MainActivity
 import app.shelf.books.ShelfApplication
+import app.shelf.books.TestApplication
+import app.shelf.books.coverPicture
+import app.shelf.books.data.starterBooks
 import app.shelf.books.domain.Book
 import app.shelf.books.domain.Volume
 import app.shelf.books.domain.shelfKey
+import app.shelf.books.lookup.Answer
 import app.shelf.books.ui.savePicture
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -40,9 +45,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.ExternalResource
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.IOException
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -50,6 +57,15 @@ import org.robolectric.annotation.GraphicsMode
 class AddPageTest {
     @get:Rule
     val compose = createAndroidComposeRule<MainActivity>()
+
+    /** These tests are about Add, so the covers of the starter books must not get in the way. */
+    @get:Rule(order = -2)
+    val noStarterCovers = object : ExternalResource() {
+        override fun before() = runBlocking {
+            val app = ApplicationProvider.getApplicationContext<TestApplication>()
+            starterBooks.forEach { app.container.preferences.addStarterCover(it.title) }
+        }
+    }
 
     private val container get() = (compose.activity.application as ShelfApplication).container
 
@@ -70,6 +86,8 @@ class AddPageTest {
     private fun field(label: String) = compose.onNode(hasContentDescription(label) and hasSetTextAction())
 
     private fun type(label: String, text: String) {
+        // The volumes appear a moment after the switch.
+        waitFor(hasContentDescription(label) and hasSetTextAction())
         field(label).performScrollTo().performTextReplacement(text)
         compose.waitForIdle()
     }
@@ -371,6 +389,56 @@ class AddPageTest {
         save("Save series")
         waitForText("Saved to Unsorted")
         assertEquals(5, stored("Moon Courier").ownedVolumes.size)
+    }
+
+    private val web get() = (compose.activity.application as TestApplication).web
+
+    private val solaris = """{"docs": [{"title": "Solaris", "author_name": ["Stanisław Lem"], "first_publish_year": 1961,
+        "cover_i": 77, "number_of_pages_median": 204, "subject": ["Science fiction", "Fiction"]}]}"""
+
+    @Test
+    fun `a suggestion I pick fills in the rest, and the cover follows`() {
+        web.answer = { if ("/b/id/77-" in it) Answer(200, coverPicture()) else Answer(200, solaris.toByteArray()) }
+        type("Title", "solari")
+        waitForText("Stanisław Lem, 1961")
+        compose.savePicture("add-suggestion")
+        press("Stanisław Lem, 1961")
+        waitForText("Found: Stanisław Lem")
+        field("Title").assertTextEquals("Solaris")
+        waitFor(hasContentDescription("Sub-category") and hasText("Science fiction"))
+        field("Category").assertTextEquals("Novels")
+        press("I already have it")
+        save()
+        waitForText("Saved to Novels")
+        compose.waitUntil(5_000) { stored("Solaris").coverPath != null }
+        assertEquals("Stanisław Lem" to 204, stored("Solaris").run { author to pageCount })
+        assertEquals("one question, one picture", 2, web.asked.size)
+        waitFor(hasContentDescription("Solaris, Stanisław Lem, owned") and hasClickAction())
+        compose.savePicture("add-with-cover")
+    }
+
+    @Test
+    fun `nothing is taken over by itself, and no answer is no problem`() {
+        web.answer = { Answer(200, solaris.toByteArray()) }
+        type("Title", "Solaris")
+        waitForText("Stanisław Lem, 1961")
+        waitFor(hasContentDescription("Author") and hasText("Optional"))
+        web.answer = { throw IOException("No connection") }
+        type("Title", "Solaris II")
+        waitForText("Open Library did not answer. You can fill it in yourself.")
+        save()
+        waitForText("Saved to Unsorted")
+        assertEquals("", stored("Solaris II").author)
+    }
+
+    @Test
+    fun `a book I have is not looked up`() {
+        type("Title", "Emma")
+        waitForText("You already saved this to buy")
+        Thread.sleep(300)
+        compose.mainClock.advanceTimeBy(2_000)
+        compose.waitForIdle()
+        assertEquals(emptyList<String>(), web.asked.toList())
     }
 
     @Test

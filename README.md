@@ -4,12 +4,13 @@
 
 A personal Android app that organises physical books, manga and light novels.
 
-Current version: **0.6.2** (early; no search and no backup yet)
+Current version: **0.7** (early; no search and no backup yet)
 
 <p>
   <img src="docs/screenshots/shelf-spines.png" width="260" alt="The shelf with spines. All books are dashed outlines, because none have been bought yet.">
   <img src="docs/screenshots/shelf-covers.png" width="260" alt="The same shelf as a grid of covers.">
   <img src="docs/screenshots/book-page.png" width="260" alt="The page of a book to buy, with fields for the reason, a link and its shelf, and the button I bought it.">
+  <img src="docs/screenshots/add-suggestions.png" width="260" alt="Typing akira on Add, with four suggestions from Open Library under the title.">
   <img src="docs/screenshots/add-series.png" width="260" alt="Adding a series by hand, with the volumes I have written as 1-5,7.">
 </p>
 
@@ -19,6 +20,9 @@ Current version: **0.6.2** (early; no search and no backup yet)
 - Turns one book to show its cover, with the reason for wanting it, when a shelf has room.
 - Adds a book by hand. Only a title is needed. The reason, a link, the author, the shelf and the language are optional. What you typed is still there after the app is closed.
 - Adds a series with the volumes you have, written like `1-5, 7`.
+- Suggests books from Open Library while you type a title. If you pick one, it fills in the author and a shelf, but only where you typed nothing, and fetches the cover after you save. Without a connection you type it all yourself.
+- Looks up the cover and details of a saved book again when you ask for it on its page.
+- Gives a spine the main colour of its cover.
 - Warns as soon as you type a title you already own, collect or want to buy. A second copy can be saved as a gift, which leaves the list when bought.
 - Draws a series as a row of numbered volumes, with a dashed outline where one is missing and for the next one to buy. Two languages share a row.
 - Opens a page for each book, to change its title, author, reason, opinion, rating, link and shelf. Nothing is stored until you press Save, and an unfinished change is still there after the app is closed.
@@ -28,14 +32,13 @@ Current version: **0.6.2** (early; no search and no backup yet)
 - Remembers the view, the closed shelves and the place in the list, also after a restart.
 - Three tabs, Shelf, Add and Search. Switch by swiping or with the pill at the bottom. Search is still empty.
 - Light and dark, following the phone.
-- Starts with 26 books, all to buy.
+- Starts with 26 books, all to buy, and fetches their covers the first time it is online.
 
 Tried on a Pixel 7a with Android 16.
 
 ## Planned
 
 - Search that answers "do I have volume 6?"
-- Looking up details and covers online
 - Scanning barcodes, reading screenshots, and sharing links into the app
 - Real spines from a photo
 - Backup and restore
@@ -56,8 +59,9 @@ To build it from a terminal on a Mac:
 1. Point Java at Android Studio's copy:
    `export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"`
 2. Tell the build where the Android SDK is. Opening the project in Android Studio once does this for you.
-3. Run `./gradlew assembleDebug`. The app file is then in `app/build/outputs/apk/debug/`.
-4. Run the tests with `./gradlew testDebugUnitTest`.
+3. Optional: add the line `openLibrary.contact=you@example.com` to `local.properties`. Open Library asks apps for a contact address. It is sent with each question, and it stays out of the repository. Without it, the app asks more slowly.
+4. Run `./gradlew assembleDebug`. The app file is then in `app/build/outputs/apk/debug/`.
+5. Run the tests with `./gradlew testDebugUnitTest`.
 
 To install it, connect the phone with USB debugging switched on and run `./gradlew installDebug`. These steps have been run as written.
 
@@ -69,6 +73,7 @@ One module, `app`, with everything under `app/src/main/java/app/shelf/books`:
 |---|---|
 | `data` | The database, the 26 starter books, the one class that reads and changes the library, unfinished drafts, and small settings |
 | `domain` | The rules, without any Android parts: matching titles, finding duplicates, volumes and gaps, sorting, and how books stand in a row |
+| `lookup` | Everything that goes online: asking Open Library, and fetching and storing covers |
 | `ui` | The tabs, the pill, and the drawing of spines, volumes and covers |
 | `ui.shelf` | The Shelf tab |
 | `ui.add` | The Add tab |
@@ -81,7 +86,20 @@ Tests are in `app/src/test` and run on the computer. Some of them save pictures 
 
 ## Privacy
 
-The app sends nothing and has no access to the internet. If you tap Open next to a link you saved, your browser or another app opens that link. Your books, settings and unfinished changes are stored inside the app's private storage. Android's automatic cloud backup is switched off for it. The plan is to keep everything on the phone and go online only to look up book details.
+Your books, covers, settings and unfinished changes are stored inside the app's private storage. Android's automatic cloud backup is switched off for it. There are no accounts and no analytics.
+
+The app goes online only for these things:
+
+| When | What is sent | To whom |
+|---|---|---|
+| You type a title on Add and pause. Not for a title that is already in your library. | The title as typed | openlibrary.org |
+| You press "Look up cover and details" on a book's page | Its title and author | openlibrary.org |
+| You save a book you picked from the suggestions, or pick one on a book's page | The number of its cover | covers.openlibrary.org |
+| The first time the app is online, without asking | The cover numbers of the 26 starter books, one after the other. Books you removed are left out. | covers.openlibrary.org |
+
+Open Library is run by the Internet Archive and often passes the app on to archive.org for the picture. Like every website, they also see your internet address. Each request names the app and its version, and the contact address if you set one while building.
+
+Reasons, opinions, ratings, links and the rest of your library are never sent. If you tap Open next to a link you saved, your browser or another app opens that link.
 
 ## Backup and restore
 
@@ -89,6 +107,8 @@ Not built yet.
 
 ## Credits
 
+- Book details and covers come from [Open Library](https://openlibrary.org), a project of the Internet Archive. The covers belong to their publishers and are not part of this repository.
+- [Coil](https://github.com/coil-kt/coil), for showing covers, Apache License 2.0
 - [Jetpack Compose, Room and AndroidX](https://developer.android.com/jetpack), Apache License 2.0
 - [Kotlin](https://kotlinlang.org) and [its coroutines library](https://github.com/Kotlin/kotlinx.coroutines), Apache License 2.0
 - [KSP](https://github.com/google/ksp), Apache License 2.0, used for building only

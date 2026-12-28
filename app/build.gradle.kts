@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -7,8 +9,15 @@ plugins {
 
 // The one place to change the version. CLAUDE.md explains when to raise which part.
 val versionMajor = 0
-val versionMinor = 6
-val versionFix = 2
+val versionMinor = 7
+val versionFix = 0
+
+// Open Library asks who is calling. The address is private, so it is only in local.properties.
+val openLibraryContact = providers
+    .fileContents(rootProject.layout.projectDirectory.file("local.properties")).asText
+    .map { Properties().apply { load(it.reader()) }.getProperty("openLibrary.contact").orEmpty().trim() }
+    .getOrElse("")
+require(openLibraryContact.none { it == '"' || it == '\\' || it.isISOControl() }) { "openLibrary.contact is not an address" }
 
 android {
     namespace = "app.shelf.books"
@@ -26,6 +35,8 @@ android {
         // Zeros are dropped from the end only: 1.3.0 is "1.3", 0.10.0 is "0.10".
         versionName = "$versionMajor.$versionMinor.$versionFix".removeSuffix(".0").removeSuffix(".0")
 
+        buildConfigField("String", "OPEN_LIBRARY_CONTACT", "\"$openLibraryContact\"")
+
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -42,6 +53,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_11
     }
     buildFeatures {
+        buildConfig = true
         compose = true
     }
     testOptions {
@@ -68,6 +80,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.room.ktx)
     implementation(libs.androidx.room.runtime)
+    implementation(libs.coil.compose)
     implementation(libs.kotlinx.coroutines.android)
     ksp(libs.androidx.room.compiler)
     testImplementation(libs.junit)

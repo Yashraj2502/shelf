@@ -20,9 +20,12 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.shelf.books.MainActivity
 import app.shelf.books.ShelfApplication
+import app.shelf.books.TestApplication
+import app.shelf.books.coverPicture
 import app.shelf.books.domain.Book
 import app.shelf.books.domain.BookDraft
 import app.shelf.books.domain.Volume
+import app.shelf.books.lookup.Answer
 import app.shelf.books.ui.savePicture
 import app.shelf.books.ui.theme.ShelfTheme
 import kotlinx.coroutines.flow.first
@@ -37,6 +40,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.io.IOException
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -228,6 +232,48 @@ class BookPageTest {
         compose.onNodeWithText("Save changes").performClick()
         waitForShelf()
         assertEquals(1, stored("Akira").volumesOut)
+    }
+
+    @Test
+    fun `looking up again fills the gaps, and the cover is a change until I save it`() {
+        val web = (compose.activity.application as TestApplication).web
+        val id = runBlocking { container.books.add(Book(title = "Aaa", category = "Aaa", why = "Mine")) }.id
+        val answer = """{"docs": [{"title": "Another title", "author_name": ["A. Writer"], "cover_i": 77, "number_of_pages_median": 99,
+            "subject": ["Fiction"]}]}"""
+        web.answer = { if ("/b/id/77-" in it) Answer(200, coverPicture()) else Answer(200, answer.toByteArray()) }
+        open("Aaa, to buy")
+        compose.onNodeWithText("Look up cover and details").performScrollTo().performClick()
+        waitForText("Another title")
+        compose.onNodeWithText("Another title").performScrollTo().performClick()
+        waitForText("Save changes")
+        compose.waitUntil(5_000) {
+            compose.waitForIdle()
+            runBlocking { container.drafts.read() }?.looks?.coverPath != null
+        }
+        assertNull("not before I save", stored("Aaa").coverPath)
+        compose.onNodeWithText("Save changes").performClick()
+        waitForShelf()
+        val book = runBlocking { container.books.get(id) }!!
+        assertEquals(listOf("Aaa", "A. Writer", "Aaa", "Mine", 99), with(book) { listOf(title, author, category, why, pageCount) })
+        assertTrue(book.coverPath != null)
+        open("Aaa, A. Writer, to buy")
+        compose.waitForIdle()
+        Thread.sleep(500)
+        compose.waitForIdle()
+        compose.savePicture("book-with-cover")
+    }
+
+    @Test
+    fun `a cover that got lost on the way is not called missing`() {
+        val web = (compose.activity.application as TestApplication).web
+        runBlocking { container.books.add(Book(title = "Aaa", category = "Aaa")) }
+        val answer = """{"docs": [{"title": "Another title", "cover_i": 77}]}"""
+        web.answer = { if ("/b/id/" in it) throw IOException("Gone") else Answer(200, answer.toByteArray()) }
+        open("Aaa, to buy")
+        compose.onNodeWithText("Look up cover and details").performScrollTo().performClick()
+        waitForText("Another title")
+        compose.onNodeWithText("Another title").performScrollTo().performClick()
+        waitForText("The cover did not arrive. Try again later.")
     }
 
     @Test

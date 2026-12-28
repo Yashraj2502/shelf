@@ -88,6 +88,15 @@
         <item>A favourite</item>
     </string-array>
 
+    <string name="lookup_again">Look up cover and details</string>
+    <string name="lookup_asking">Asking Open Library…</string>
+    <string name="lookup_nothing">Open Library does not know this one.</string>
+    <string name="lookup_failed">Open Library did not answer. You can fill it in yourself.</string>
+    <string name="lookup_no_cover">There is no cover for this one.</string>
+    <string name="lookup_cover_failed">The cover did not arrive. Try again later.</string>
+    <string name="lookup_found">Found: %1$s</string>
+    <string name="lookup_series">series</string>
+
     <string name="add_title">Add a book</string>
     <string name="add_cancel">Cancel</string>
     <string name="add_title_hint">The only thing a book needs</string>

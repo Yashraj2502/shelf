@@ -53,7 +53,15 @@ class ShelfPreferences(private val store: DataStore<Preferences>) {
         }
     }
 
+    /** The titles of the starter books whose cover has been seen to. */
+    suspend fun starterCovers(): Set<String> = store.data.first()[STARTER_COVERS].orEmpty()
+
+    suspend fun addStarterCover(title: String) {
+        store.edit { it[STARTER_COVERS] = it[STARTER_COVERS].orEmpty() + title }
+    }
+
     private companion object {
+        val STARTER_COVERS = stringSetPreferencesKey("starter_covers")
         val COVERS = booleanPreferencesKey("shelf_covers")
         val CLOSED = stringSetPreferencesKey("shelf_closed")
         val SCROLL_INDEX = intPreferencesKey("shelf_scroll_index")

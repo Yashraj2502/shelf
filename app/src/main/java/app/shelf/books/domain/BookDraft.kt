@@ -14,6 +14,8 @@ data class BookDraft(
     val link: String,
     val volumesOut: Int,
     val ownedVolumes: Set<Int>,
+    val pageCount: Int? = null,
+    val looks: Looks = Looks(),
 ) {
     /** Outer spaces are not a change, because they are never stored. */
     fun changes(book: Book): Boolean = copy(
@@ -45,7 +47,8 @@ data class BookDraft(
         } else {
             book.volumes
         },
-    )
+        pageCount = pageCount,
+    ).withLooks(looks)
 
     companion object {
         fun of(book: Book) = BookDraft(
@@ -61,6 +64,8 @@ data class BookDraft(
             link = book.link,
             volumesOut = book.volumesOut,
             ownedVolumes = book.ownedVolumes.toSet(),
+            pageCount = book.pageCount,
+            looks = book.looks,
         )
     }
 }

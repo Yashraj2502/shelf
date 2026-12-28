@@ -8,6 +8,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.shelf.books.domain.BookDraft
+import app.shelf.books.domain.Found
+import app.shelf.books.domain.ShelfName
 
 /** The fields of an open page, as they stand on the screen. */
 @Stable
@@ -25,6 +27,9 @@ class BookForm(draft: BookDraft) {
     var volumesOut by mutableIntStateOf(draft.volumesOut)
     var ownedVolumes by mutableStateOf(draft.ownedVolumes)
 
+    var pageCount by mutableStateOf(draft.pageCount)
+    var looks by mutableStateOf(draft.looks)
+
     fun draft() = BookDraft(
         bookId = bookId,
         title = title.text.toString(),
@@ -38,6 +43,8 @@ class BookForm(draft: BookDraft) {
         link = link.text.toString(),
         volumesOut = volumesOut,
         ownedVolumes = ownedVolumes,
+        pageCount = pageCount,
+        looks = looks,
     )
 
     fun show(draft: BookDraft) {
@@ -52,6 +59,18 @@ class BookForm(draft: BookDraft) {
         rating = draft.rating
         volumesOut = draft.volumesOut
         ownedVolumes = draft.ownedVolumes
+        pageCount = draft.pageCount
+        looks = draft.looks
+    }
+
+    /** Never changes something that is already there. */
+    fun fillGaps(from: Found, shelf: ShelfName?) {
+        if (author.text.isBlank()) author.show(from.author)
+        if (category.text.isBlank() && shelf != null) {
+            category.show(shelf.category)
+            if (subCategory.text.isBlank()) subCategory.show(shelf.subCategory)
+        }
+        if (pageCount == null) pageCount = from.pageCount
     }
 
     /** Tapping the same star again takes the rating away. */

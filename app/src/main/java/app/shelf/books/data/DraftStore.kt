@@ -12,6 +12,8 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
 import app.shelf.books.domain.BookDraft
 import app.shelf.books.domain.Filled
+import app.shelf.books.domain.Found
+import app.shelf.books.domain.Looks
 import app.shelf.books.domain.NewBook
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
@@ -99,6 +101,10 @@ private fun BookDraft.toJson(): String = JSONObject()
     .put("link", link)
     .put("volumesOut", volumesOut)
     .put("ownedVolumes", JSONArray(ownedVolumes.sorted()))
+    .putOpt("pageCount", pageCount)
+    .putOpt("coverPath", looks.coverPath)
+    .putOpt("spineColor", looks.spineColor)
+    .putOpt("spineTextColor", looks.spineTextColor)
     .toString()
 
 private fun bookDraftFromJson(text: String): BookDraft = with(JSONObject(text)) {
@@ -116,6 +122,9 @@ private fun bookDraftFromJson(text: String): BookDraft = with(JSONObject(text)) 
         link = getString("link"),
         volumesOut = getInt("volumesOut"),
         ownedVolumes = (0..<volumes.length()).map(volumes::getInt).toSet(),
+        // Missing in drafts from before v0.7.
+        pageCount = number("pageCount"),
+        looks = Looks(text("coverPath"), number("spineColor"), number("spineTextColor")),
     )
 }
 
@@ -136,6 +145,7 @@ private fun NewBook.toJson(): String = JSONObject()
     .put("filledAuthor", filled.author)
     .put("filledCategory", filled.category)
     .put("filledSubCategory", filled.subCategory)
+    .putOpt("found", found?.toJson())
     .toString()
 
 private fun newBookFromJson(text: String): NewBook = with(JSONObject(text)) {
@@ -153,5 +163,32 @@ private fun newBookFromJson(text: String): NewBook = with(JSONObject(text)) {
         subCategory = getString("subCategory"),
         language = getString("language"),
         filled = Filled(getString("filledAuthor"), getString("filledCategory"), getString("filledSubCategory")),
+        found = optJSONObject("found")?.let(::foundFromJson),
     )
 }
+
+private fun Found.toJson() = JSONObject()
+    .put("title", title)
+    .put("author", author)
+    .putOpt("year", year)
+    .put("isSeries", isSeries)
+    .put("subjects", JSONArray(subjects))
+    .putOpt("coverId", coverId)
+    .putOpt("pageCount", pageCount)
+
+private fun foundFromJson(json: JSONObject) = with(json) {
+    val subjects = getJSONArray("subjects")
+    Found(
+        title = getString("title"),
+        author = getString("author"),
+        year = number("year"),
+        isSeries = getBoolean("isSeries"),
+        subjects = (0..<subjects.length()).map(subjects::getString),
+        coverId = if (has("coverId")) getLong("coverId") else null,
+        pageCount = number("pageCount"),
+    )
+}
+
+private fun JSONObject.number(name: String): Int? = if (has(name)) getInt(name) else null
+
+private fun JSONObject.text(name: String): String? = if (has(name)) getString(name) else null

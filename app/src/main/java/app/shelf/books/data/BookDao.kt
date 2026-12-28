@@ -32,6 +32,13 @@ abstract class BookDao {
     @Query("DELETE FROM books WHERE id = :id")
     abstract suspend fun delete(id: Long): Int
 
+    /** Leaves a cover alone that is already there. Returns 0 if there was one, or if the book is gone. */
+    @Query(
+        "UPDATE books SET coverPath = :path, spineColor = :color, spineTextColor = :textColor " +
+            "WHERE id = :id AND coverPath IS NULL",
+    )
+    abstract suspend fun attachCover(id: Long, path: String?, color: Int?, textColor: Int?): Int
+
     /** Stores a new book and its volumes together, or nothing at all. Returns the book's id. */
     @Transaction
     open suspend fun insert(book: BookEntity, volumes: List<VolumeEntity>): Long {

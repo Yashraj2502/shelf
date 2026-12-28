@@ -18,7 +18,12 @@ data class NewBook(
     val subCategory: String = "",
     val language: String = "",
     val filled: Filled = Filled(),
+    /** The suggestion I picked. */
+    val found: Found? = null,
 ) {
+    /** The suggestion, as long as the title is still the one I picked. */
+    val details: Found? get() = found?.takeIf { sameTitle(it.title, title) }
+
     val hasTitle: Boolean get() = title.isNotBlank()
 
     /** Nothing here is mine, so there is nothing to keep. */
@@ -45,7 +50,7 @@ sealed interface Match {
 data class NewBookCheck(
     val isSeries: Boolean = false,
     val match: Match? = null,
-    /** What to fill in, from a book with the same title. */
+    /** What to fill in, from a book with the same title or else from the lookup. */
     val filled: Filled = Filled(),
     /** The same series in another language. The new one joins its shelf. */
     val joins: Book? = null,
@@ -68,8 +73,11 @@ private val seriesShelves = listOf("manga", "light novel")
 fun NewBook.check(library: List<Book>): NewBookCheck {
     // A gift says nothing about what I have myself.
     val sameTitle = if (hasTitle) library.filter { !it.isGift && sameTitle(it.title, title) } else emptyList()
-    val isSeries = series
-        ?: if (sameTitle.isEmpty()) seriesShelves.any { it in shelfKey(category) } else sameTitle.all { it.isSeries }
+    val isSeries = series ?: when {
+        sameTitle.isNotEmpty() -> sameTitle.all { it.isSeries }
+        details != null -> details!!.isSeries
+        else -> seriesShelves.any { it in shelfKey(category) }
+    }
 
     // "Emma" the novel and "Emma" the manga are different things.
     val sameKind = ShelfOrder.sort(sameTitle.filter { it.isSeries == isSeries })
@@ -93,7 +101,12 @@ fun NewBook.check(library: List<Book>): NewBookCheck {
     return NewBookCheck(
         isSeries = isSeries,
         match = match,
-        filled = sameKind.firstOrNull()?.let { Filled(it.author, it.category, it.subCategory) } ?: Filled(),
+        filled = sameKind.firstOrNull()?.let { Filled(it.author, it.category, it.subCategory) }
+            ?: details?.let {
+                val shelf = shelfFor(it.subjects, library)
+                Filled(it.author, shelf?.category.orEmpty(), shelf?.subCategory.orEmpty())
+            }
+            ?: Filled(),
         joins = joins,
         newShelf = joinShelf(category, library.map { it.category }).takeIf { name ->
             joins == null && !isUnsorted(name) && library.none { it.category == name }
@@ -125,6 +138,7 @@ fun NewBook.toBook(check: NewBookCheck): Book = Book(
     isGift = check.isGift,
     why = why,
     link = link,
+    pageCount = details?.pageCount?.takeUnless { check.isSeries },
     volumes = check.volumes.orEmpty().map { Volume(it, owned = true) },
 )
 

@@ -18,6 +18,7 @@ import app.shelf.books.data.BookRepository
 import app.shelf.books.data.DraftStore
 import app.shelf.books.data.ShelfPreferences
 import app.shelf.books.domain.Book
+import app.shelf.books.domain.Found
 import app.shelf.books.domain.Match
 import app.shelf.books.domain.NewBook
 import app.shelf.books.domain.NewBookCheck
@@ -26,10 +27,15 @@ import app.shelf.books.domain.isUnsorted
 import app.shelf.books.domain.markOwned
 import app.shelf.books.domain.shelvesOf
 import app.shelf.books.domain.toBook
+import app.shelf.books.lookup.Covers
+import app.shelf.books.lookup.OpenLibrary
+import app.shelf.books.ui.Lookup
 import app.shelf.books.ui.Notices
 import app.shelf.books.ui.book.Landing
+import app.shelf.books.ui.isWorthAsking
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -42,6 +48,8 @@ class AddViewModel(
     private val drafts: DraftStore,
     private val preferences: ShelfPreferences,
     private val notices: Notices,
+    private val openLibrary: OpenLibrary,
+    private val covers: Covers,
 ) : ViewModel() {
     val form = AddForm()
 
@@ -60,7 +68,14 @@ class AddViewModel(
     var added by mutableStateOf<Landing?>(null)
         private set
 
+    var lookup by mutableStateOf<Lookup>(Lookup.Off)
+        private set
+
+    /** Put there by the app, so there is no need to ask about it. */
+    private var knownTitle = ""
+
     init {
+        viewModelScope.launch { snapshotFlow { form.title.text.toString() }.collectLatest(::lookUp) }
         viewModelScope.launch {
             drafts.readNew()?.let(::giveBack)
             combine(snapshotFlow { form.draft() }, books.books, ::Pair).collectLatest { (draft, library) ->
@@ -71,6 +86,24 @@ class AddViewModel(
                 form.fill(now.filled)
             }
         }
+    }
+
+    /** Waits until I pause, then asks for books with this title. */
+    private suspend fun lookUp(title: String) {
+        lookup = Lookup.Off
+        val typed = title.trim()
+        if (typed == knownTitle || !isWorthAsking(typed)) return
+        delay(PAUSE)
+        // A book I already have needs no suggestions.
+        if (check.match != null) return
+        lookup = Lookup.Asking
+        lookup = Lookup.of { openLibrary.search(typed) }
+    }
+
+    fun pick(suggestion: Found) {
+        knownTitle = suggestion.title.trim()
+        lookup = Lookup.Off
+        form.pick(suggestion)
     }
 
     /** Stores the book. The form is cleared only after that. */
@@ -112,6 +145,7 @@ class AddViewModel(
             else -> notices.show(R.string.add_saved_to, stored.category, undo = undo)
         }
         form.show(NewBook())
+        draft.details?.coverId?.let { if (stored.coverPath == null) covers.fetchFor(stored.id, it) }
         openShelvesOf(stored)
         added = Landing(stored.id, stored.updatedAt)
     }
@@ -134,7 +168,9 @@ class AddViewModel(
 
     /** Never overwrites something I have started typing since. */
     private fun giveBack(draft: NewBook) {
-        if (form.draft().isEmpty) form.show(draft)
+        if (!form.draft().isEmpty) return
+        knownTitle = draft.title.trim()
+        form.show(draft)
     }
 
     private fun undo(action: suspend () -> Unit) {
@@ -156,11 +192,19 @@ class AddViewModel(
 
     companion object {
         private const val TAG = "Shelf"
+        private const val PAUSE = 700L
 
         val Factory = viewModelFactory {
             initializer {
                 val container = (this[APPLICATION_KEY] as ShelfApplication).container
-                AddViewModel(container.books, container.drafts, container.preferences, container.notices)
+                AddViewModel(
+                    container.books,
+                    container.drafts,
+                    container.preferences,
+                    container.notices,
+                    container.openLibrary,
+                    container.covers,
+                )
             }
         }
     }
