@@ -8,7 +8,7 @@ plugins {
 // The one place to change the version. CLAUDE.md explains when to raise which part.
 val versionMajor = 0
 val versionMinor = 6
-val versionFix = 0
+val versionFix = 1
 
 android {
     namespace = "app.shelf.books"

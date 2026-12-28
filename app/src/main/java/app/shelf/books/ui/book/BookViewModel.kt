@@ -210,6 +210,25 @@ class BookViewModel(
         }
     }
 
+    /** "I don't have it", for a purchase I marked by mistake. My opinion and rating stay stored. */
+    fun notMine() {
+        val now = page ?: return
+        if (!now.book.owned || now.step != SaveStep.Editing || buying?.isActive == true) return
+        buying = viewModelScope.launch {
+            attempt(R.string.book_not_saved) {
+                val stored = books.save(now.book.copy(owned = false))
+                rebase(stored)
+                notices.show(R.string.book_not_mine) {
+                    change(R.string.undo_failed) {
+                        val book = books.get(stored.id) ?: return@change
+                        rebase(books.save(book.copy(owned = true)))
+                    }
+                }
+            }
+            delay(DOUBLE_TAP)
+        }
+    }
+
     /** "I got volume 6". Saves at once. */
     fun gotNextVolume() = buy { now ->
         val number = now.nextVolume ?: return@buy

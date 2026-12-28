@@ -95,13 +95,14 @@ class BookActions(
     val discard: () -> Unit,
     val save: () -> Unit,
     val bought: () -> Unit,
+    val notMine: () -> Unit,
     val gotNextVolume: () -> Unit,
     val remove: () -> Unit,
     val linkNotOpened: () -> Unit,
 )
 
 fun BookViewModel.actions() =
-    BookActions(::leave, ::discard, ::save, ::bought, ::gotNextVolume, ::remove, ::linkNotOpened)
+    BookActions(::leave, ::discard, ::save, ::bought, ::notMine, ::gotNextVolume, ::remove, ::linkNotOpened)
 
 @Composable
 fun BookPageView(page: BookPage, actions: BookActions) {
@@ -138,6 +139,16 @@ fun BookPageView(page: BookPage, actions: BookActions) {
             ) {
                 if (page.book.isSeries) SeriesHead(page, actions) else BookHead(page)
                 Fields(page, actions)
+                if (page.book.owned) {
+                    Box(Modifier.outdent(8.dp)) {
+                        BarButton(
+                            text = stringResource(R.string.book_i_dont_have),
+                            style = ShelfType.TextButton,
+                            color = ShelfTheme.colors.secondary,
+                            onClick = actions.notMine,
+                        )
+                    }
+                }
             }
         }
         BottomBar(page, actions, width.padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 20.dp))

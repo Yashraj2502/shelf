@@ -164,6 +164,26 @@ class BookPageTest {
     }
 
     @Test
+    fun `a book marked as bought by mistake goes back on the list`() {
+        runBlocking { container.books.save(stored("The Gallic War").copy(owned = true, rating = 4, opinion = "Dry")) }
+        open("The Gallic War, Julius Caesar, owned")
+        compose.onNodeWithContentDescription("Why I bought it").performTextInput("Half a thought")
+        waitForText("Save changes")
+        compose.onNodeWithText("I don’t have it").performScrollTo()
+        compose.savePicture("book-not-mine")
+        compose.onNodeWithText("I don’t have it").performClick()
+        waitForText("Back on your list to buy")
+        compose.onNodeWithText("I don’t have it").assertDoesNotExist()
+        val book = stored("The Gallic War")
+        assertFalse(book.owned)
+        assertEquals("nothing I wrote is lost", listOf(4, "Dry", ""), listOf(book.rating, book.opinion, book.why))
+        compose.onNodeWithText("Half a thought").assertExists()
+        compose.onNodeWithText("Undo").performClick()
+        waitForText("I don’t have it")
+        assertTrue(stored("The Gallic War").owned)
+    }
+
+    @Test
     fun `undoing a purchase leaves what I typed since`() {
         open(gallicWar)
         compose.onNodeWithText("I bought it").performClick()
@@ -312,7 +332,7 @@ class BookPageTest {
     }
 
     private fun draw(name: String, book: Book, languages: List<Book> = listOf(book), dark: Boolean = false) {
-        val actions = BookActions({}, {}, {}, {}, {}, {}, {})
+        val actions = BookActions({}, {}, {}, {}, {}, {}, {}, {})
         compose.runOnUiThread {
             compose.activity.setContent {
                 ShelfTheme(darkTheme = dark) { BookPageView(BookPage(book, BookForm(BookDraft.of(book)), languages), actions) }

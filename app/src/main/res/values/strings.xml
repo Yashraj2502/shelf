@@ -53,6 +53,8 @@
     <string name="book_i_bought_gift">I bought the gift</string>
     <string name="book_gift_bought">Gift bought, off your list</string>
     <string name="book_bought">It’s yours now</string>
+    <string name="book_i_dont_have">I don’t have it</string>
+    <string name="book_not_mine">Back on your list to buy</string>
     <string name="book_removed">Book removed</string>
     <string name="book_changes_saved">Changes saved</string>
     <string name="book_needs_title">Write a title first. A book needs one.</string>

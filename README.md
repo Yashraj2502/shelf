@@ -4,7 +4,7 @@
 
 A personal Android app that organises physical books, manga and light novels.
 
-Current version: **0.6** (early; no search and no backup yet)
+Current version: **0.6.1** (early; no search and no backup yet)
 
 <p>
   <img src="docs/screenshots/shelf-spines.png" width="260" alt="The shelf with spines. All books are dashed outlines, because none have been bought yet.">
@@ -22,7 +22,7 @@ Current version: **0.6** (early; no search and no backup yet)
 - Warns as soon as you type a title you already own, collect or want to buy. A second copy can be saved as a gift, which leaves the list when bought.
 - Draws a series as a row of numbered volumes, with a dashed outline where one is missing and for the next one to buy. Two languages share a row.
 - Opens a page for each book, to change its title, author, reason, opinion, rating, link and shelf. Nothing is stored until you press Save, and an unfinished change is still there after the app is closed.
-- Marks a book as bought with one tap, and removes a book. Both can be undone for a few seconds.
+- Marks a book as bought with one tap, and removes a book. Both can be undone for a few seconds. A book marked by mistake can go back on the list later.
 - Has a page for a series, with a grid of volumes to tick.
 - Closes and opens shelves, one by one or all together.
 - Remembers the view, the closed shelves and the place in the list, also after a restart.
