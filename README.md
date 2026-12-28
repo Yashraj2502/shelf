@@ -2,11 +2,14 @@
 
 A personal Android app that organises physical books, manga and light novels.
 
-Current version: **0.0.3** (the starting point; there is no app to use yet)
+Current version: **0.1** (early; you cannot store books in it yet)
 
 ## What it does today
 
-Nothing yet. This is the empty project from Android Studio, with the plan next to it.
+- Three empty tabs, Shelf, Add and Search. Switch by swiping or with the pill at the bottom.
+- Light and dark, following the phone.
+
+This has been tested on a computer only, not on a phone yet.
 
 ## Planned
 
@@ -43,7 +46,14 @@ To install it, connect the phone with USB debugging switched on and run `./gradl
 
 ## How the code is organised
 
-One module, `app`. It holds only the Android Studio template for now.
+One module, `app`, with everything under `app/src/main/java/app/shelf/books`:
+
+| Package | What is in it |
+|---|---|
+| `ui` | The screens and the tab pill |
+| `ui.theme` | Colours, font and text sizes |
+
+Tests are in `app/src/test` and run on the computer. Some of them save pictures of the screens in `app/build/pictures`.
 
 ## Privacy
 
@@ -59,6 +69,7 @@ Not built yet.
 - [Kotlin](https://kotlinlang.org), Apache License 2.0
 - [JUnit 4](https://junit.org/junit4/), Eclipse Public License 1.0, used for tests only
 - [Robolectric](https://robolectric.org), MIT License, used for tests only
+- [Outfit](https://github.com/Outfitio/Outfit-Fonts), the font, SIL Open Font License 1.1. Its [licence](app/src/main/assets/licences/Outfit-OFL.txt) is included in the app.
 
 ## Licence
 

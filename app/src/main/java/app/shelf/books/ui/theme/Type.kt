@@ -1,34 +1,41 @@
 package app.shelf.books.ui.theme
 
 import androidx.compose.material3.Typography
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import app.shelf.books.R
 
-// Set of Material typography styles to start with
-val Typography = Typography(
-    bodyLarge = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
-        letterSpacing = 0.5.sp
-    )
-    /* Other default text styles to override
-    titleLarge = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Normal,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
-        letterSpacing = 0.sp
-    ),
-    labelSmall = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.5.sp
-    )
-    */
+@OptIn(ExperimentalTextApi::class)
+private fun outfit(weight: FontWeight) = Font(
+    resId = R.font.outfit,
+    weight = weight,
+    variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)),
 )
+
+/** One font file holds all weights. Android uses the system font for scripts Outfit lacks, such as Japanese. */
+val Outfit = FontFamily(
+    outfit(FontWeight.Normal),
+    outfit(FontWeight.Medium),
+    outfit(FontWeight.SemiBold),
+)
+
+/** The text sizes from docs/SPEC.md. */
+object ShelfType {
+    val Heading = style(32, FontWeight.SemiBold, lineHeight = 35)
+    val Pill = style(17, FontWeight.SemiBold)
+
+    private fun style(size: Int, weight: FontWeight, lineHeight: Int = size * 13 / 10) = TextStyle(
+        fontFamily = Outfit,
+        fontWeight = weight,
+        fontSize = size.sp,
+        lineHeight = lineHeight.sp,
+    )
+}
+
+/** Material's own styles, all in Outfit, for the few Material parts the app uses. */
+val MaterialTypography = Typography(fontFamily = Outfit)

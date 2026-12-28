@@ -1,3 +1,11 @@
 <resources>
     <string name="app_name">Shelf</string>
+
+    <string name="tab_shelf">Shelf</string>
+    <string name="tab_add">Add</string>
+    <string name="tab_search">Search</string>
+
+    <string name="shelf_title">My books</string>
+    <string name="add_title">Add a book</string>
+    <string name="search_title">Do I have it?</string>
 </resources>
