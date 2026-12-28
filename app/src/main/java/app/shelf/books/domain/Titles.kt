@@ -30,10 +30,13 @@ fun matchKey(title: String): String {
 
 fun sameTitle(a: String, b: String): Boolean = matchKey(a) == matchKey(b)
 
+/** What category and sub-category names are compared by. Only case and outer spaces are ignored. */
+fun shelfKey(name: String): String = simplify(name)
+
 /** The name to store for a shelf: the one I already have if it differs only by case, otherwise what I typed. */
 fun joinShelf(typed: String, existing: Iterable<String>): String {
     val name = typed.trim()
-    return existing.firstOrNull { it.isNotEmpty() && simplify(it) == simplify(name) } ?: name
+    return existing.firstOrNull { it.isNotEmpty() && shelfKey(it) == shelfKey(name) } ?: name
 }
 
 /** A to Z, ignoring a leading "The". Accents do not push a title past Z. */

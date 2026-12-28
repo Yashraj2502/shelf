@@ -1,12 +1,10 @@
 package app.shelf.books.ui
 
-import android.graphics.Bitmap
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -15,12 +13,12 @@ import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.shelf.books.MainActivity
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -28,6 +26,11 @@ import java.io.File
 class TabsTest {
     @get:Rule
     val compose = createAndroidComposeRule<MainActivity>()
+
+    @Before
+    fun waitForTheLibrary() = compose.waitUntil(5_000) {
+        compose.onAllNodesWithText("My books").fetchSemanticsNodes().isNotEmpty()
+    }
 
     private fun assertOn(tab: String, heading: String) {
         compose.onNodeWithText(tab).assertIsSelected()
@@ -69,23 +72,16 @@ class TabsTest {
     }
 
     @Test
-    fun `draws in light`() = picture("tabs-light")
+    fun `draws in light`() = compose.savePicture("tabs-light")
 
     @Test
     @Config(qualifiers = "+night")
-    fun `draws in dark`() = picture("tabs-dark")
+    fun `draws in dark`() = compose.savePicture("tabs-dark")
 
     @Test
     @Config(qualifiers = "w320dp-h640dp-xhdpi", fontScale = 2f)
     fun `labels fit a small phone at 200 percent text`() {
         listOf("Shelf", "Add", "Search").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
-        picture("tabs-large-text")
-    }
-
-    /** Saves what was drawn in app/build/pictures, to look at by eye. */
-    private fun picture(name: String) {
-        val file = File("build/pictures/$name.png").apply { parentFile!!.mkdirs() }
-        val image = compose.onRoot().captureToImage().asAndroidBitmap()
-        file.outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        compose.savePicture("tabs-large-text")
     }
 }

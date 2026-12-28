@@ -7,7 +7,7 @@ plugins {
 
 // The one place to change the version. CLAUDE.md explains when to raise which part.
 val versionMajor = 0
-val versionMinor = 2
+val versionMinor = 3
 val versionFix = 0
 
 android {
@@ -63,7 +63,9 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.room.ktx)
     implementation(libs.androidx.room.runtime)
     implementation(libs.kotlinx.coroutines.android)

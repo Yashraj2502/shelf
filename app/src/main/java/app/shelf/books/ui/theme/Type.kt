@@ -28,6 +28,20 @@ val Outfit = FontFamily(
 object ShelfType {
     val Heading = style(32, FontWeight.SemiBold, lineHeight = 35)
     val Pill = style(17, FontWeight.SemiBold)
+    val TextButton = style(16, FontWeight.Medium)
+
+    val Category = style(19, FontWeight.SemiBold)
+    val CategoryCount = style(17, FontWeight.Normal)
+    val SubCategory = style(16, FontWeight.Medium)
+
+    val Spine = style(16, FontWeight.SemiBold, lineHeight = 18)
+    val SpineLong = style(14, FontWeight.SemiBold, lineHeight = 16)
+    val SpineAuthor = style(12, FontWeight.Normal, lineHeight = 14)
+
+    val FaceTitle = style(17, FontWeight.SemiBold, lineHeight = 19)
+    val CoverTitle = style(16, FontWeight.SemiBold, lineHeight = 18)
+    val CoverAuthor = style(13, FontWeight.Medium, lineHeight = 15)
+    val Note = style(17, FontWeight.Normal, lineHeight = 23)
 
     private fun style(size: Int, weight: FontWeight, lineHeight: Int = size * 13 / 10) = TextStyle(
         fontFamily = Outfit,

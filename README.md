@@ -2,19 +2,29 @@
 
 A personal Android app that organises physical books, manga and light novels.
 
-Current version: **0.2** (early; you cannot store books in it yet)
+Current version: **0.3** (early; you cannot add books to it yet)
+
+<p>
+  <img src="docs/screenshots/shelf-spines.png" width="260" alt="The shelf with spines. All books are dashed outlines, because none have been bought yet.">
+  <img src="docs/screenshots/shelf-covers.png" width="260" alt="The same shelf as a grid of covers.">
+</p>
 
 ## What it does today
 
-- Three empty tabs, Shelf, Add and Search. Switch by swiping or with the pill at the bottom.
+- Shows the books on shelves by category and sub-category, A to Z, as spines or as covers. A dashed outline is a book to buy.
+- Turns one book to show its cover, with the reason for wanting it, when a shelf has room.
+- Closes and opens shelves, one by one or all together.
+- Remembers the view, the closed shelves and the place in the list, also after a restart.
+- Three tabs, Shelf, Add and Search. Switch by swiping or with the pill at the bottom. Add and Search are still empty.
 - Light and dark, following the phone.
-- The storage for books is built and tested, with 26 books to start from. No screen shows them yet.
+- Starts with 26 books, all to buy.
 
-This has been tested on a computer only, not on a phone yet.
+Tried on a Pixel 7a with Android 16.
 
 ## Planned
 
-- A shelf that looks like a real one, with series, volumes and gaps
+- Series on the shelf, with volumes and gaps
+- A page for each book, to edit it
 - Adding a book by hand, with the reason I wanted it
 - Search that answers "do I have volume 6?"
 - Looking up details and covers online
@@ -23,8 +33,6 @@ This has been tested on a computer only, not on a phone yet.
 - Backup and restore
 
 The full plan is in [docs/SPEC.md](docs/SPEC.md). The pictures in `docs/design/` are the design, not the finished app.
-
-Screenshots of the running app will be added after it has been tried on a phone.
 
 ## Build and install
 
@@ -43,7 +51,7 @@ To build it from a terminal on a Mac:
 3. Run `./gradlew assembleDebug`. The app file is then in `app/build/outputs/apk/debug/`.
 4. Run the tests with `./gradlew testDebugUnitTest`.
 
-To install it, connect the phone with USB debugging switched on and run `./gradlew installDebug`. Building and testing have been run as written. Installing has not been tried yet.
+To install it, connect the phone with USB debugging switched on and run `./gradlew installDebug`. These steps have been run as written.
 
 ## How the code is organised
 
@@ -51,9 +59,10 @@ One module, `app`, with everything under `app/src/main/java/app/shelf/books`:
 
 | Package | What is in it |
 |---|---|
-| `data` | The database, the 26 starter books, and the one class that reads and changes the library |
-| `domain` | The rules, without any Android parts: matching titles, volumes and gaps, sorting |
-| `ui` | The screens and the tab pill |
+| `data` | The database, the 26 starter books, the one class that reads and changes the library, and small settings |
+| `domain` | The rules, without any Android parts: matching titles, volumes and gaps, sorting, and how books stand in a row |
+| `ui` | The tabs, the pill, and the drawing of spines and covers |
+| `ui.shelf` | The Shelf tab |
 | `ui.theme` | Colours, font and text sizes |
 
 Parts that the whole app shares are made in `ShelfApplication.kt`. `app/schemas` records the database tables of every version.
@@ -62,7 +71,7 @@ Tests are in `app/src/test` and run on the computer. Some of them save pictures 
 
 ## Privacy
 
-The app sends nothing and has no access to the internet. Your books will be stored in a database inside the app's private storage. Android's automatic cloud backup is switched off for it. The plan is to keep everything on the phone and go online only to look up book details.
+The app sends nothing and has no access to the internet. Your books and settings are stored inside the app's private storage. Android's automatic cloud backup is switched off for it. The plan is to keep everything on the phone and go online only to look up book details.
 
 ## Backup and restore
 

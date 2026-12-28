@@ -1,0 +1,402 @@
+package app.shelf.books.ui.shelf
+
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import app.shelf.books.R
+import app.shelf.books.data.ScrollPlace
+import app.shelf.books.domain.Book
+import app.shelf.books.domain.SpineRow
+import app.shelf.books.domain.naturalWidth
+import app.shelf.books.ui.BookCover
+import app.shelf.books.ui.BookSpine
+import app.shelf.books.ui.StripPiece
+import app.shelf.books.ui.theme.ShelfTheme
+import app.shelf.books.ui.theme.ShelfType
+
+private val Side = 20.dp
+private val RowHeight = 190.dp
+private val CoverGap = 11.dp
+
+/** Three on a phone. More on a wide screen, so that covers keep the shape of a book. */
+private fun coversPerRow(shelfWidth: Dp) = ((shelfWidth + CoverGap) / 120.dp).toInt().coerceAtLeast(3)
+
+@Composable
+fun ShelfPage(model: ShelfViewModel = viewModel(factory = ShelfViewModel.Factory)) {
+    val state by model.state.collectAsStateWithLifecycle()
+    // Reading the library takes a moment. Until then only the background shows.
+    val shelf = state ?: return
+    val list = rememberLazyListState(shelf.start.index, shelf.start.offset)
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        model.rememberPlace(ScrollPlace(list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset))
+    }
+    ShelfContent(shelf, list, model::toggle, model::toggleAll, model::toggleCovers)
+}
+
+@Composable
+fun ShelfContent(
+    state: ShelfState,
+    list: LazyListState,
+    onToggle: (key: String) -> Unit,
+    onToggleAll: () -> Unit,
+    onToggleCovers: () -> Unit,
+) {
+    val background = ShelfTheme.colors.background
+    BoxWithConstraints(
+        Modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
+    ) {
+        val shelfWidth = maxWidth - Side * 2
+        val items = remember(state.shelves, state.closed, state.covers, shelfWidth) {
+            shelfItems(state.shelves, state.closed, if (state.covers) coversPerRow(shelfWidth) else null)
+        }
+        Column {
+            ShelfHeader(state, onToggleAll, onToggleCovers)
+            Box {
+                val bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
+                LazyColumn(
+                    state = list,
+                    contentPadding = PaddingValues(top = 4.dp, bottom = 112.dp + bottom),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    items(items, key = { it.key }, contentType = { it::class }) { item ->
+                        Box(Modifier.animateItem()) { ShelfItemView(item, shelfWidth, onToggle) }
+                    }
+                }
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(14.dp)
+                        .background(Brush.verticalGradient(listOf(background, background.copy(alpha = 0f)))),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ShelfHeader(state: ShelfState, onToggleAll: () -> Unit, onToggleCovers: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = Side, end = 6.dp, top = 20.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.shelf_title),
+            style = ShelfType.Heading,
+            color = ShelfTheme.colors.ink,
+            modifier = Modifier
+                .weight(1f)
+                .semantics { heading() },
+        )
+        Box(
+            Modifier
+                .heightIn(min = 48.dp)
+                .clip(CircleShape)
+                .clickable(role = Role.Button, onClick = onToggleCovers)
+                .padding(horizontal = 10.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = stringResource(if (state.covers) R.string.shelf_show_spines else R.string.shelf_show_covers),
+                style = ShelfType.TextButton,
+                color = ShelfTheme.colors.ink,
+            )
+        }
+        Box(
+            Modifier
+                .size(48.dp)
+                .clip(CircleShape)
+                .clickable(role = Role.Button, onClick = onToggleAll),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(if (state.anyOpen) R.drawable.ic_close_all else R.drawable.ic_open_all),
+                contentDescription = stringResource(
+                    if (state.anyOpen) R.string.shelf_close_all else R.string.shelf_open_all,
+                ),
+                tint = ShelfTheme.colors.ink,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ShelfItemView(item: ShelfItem, shelfWidth: Dp, onToggle: (key: String) -> Unit) {
+    when (item) {
+        is ShelfItem.CategoryHeading -> Heading(
+            name = item.category.name.ifEmpty { stringResource(R.string.shelf_unsorted) },
+            count = item.category.books.size,
+            open = item.open,
+            nameStyle = ShelfType.Category,
+            countStyle = ShelfType.CategoryCount,
+            color = ShelfTheme.colors.ink,
+            chevron = 14.dp,
+            // The headings are 48 dp to tap, but the names stand closer together, as in the design.
+            inner = PaddingValues(top = 8.dp),
+            modifier = Modifier.padding(top = if (item.first) 0.dp else 10.dp),
+            onClick = { onToggle(item.category.key) },
+        )
+
+        is ShelfItem.SubHeading -> Heading(
+            name = item.sub.name.orEmpty().ifEmpty { stringResource(R.string.shelf_other) },
+            count = item.sub.books.size,
+            open = item.open,
+            nameStyle = ShelfType.SubCategory,
+            countStyle = ShelfType.SubCategory,
+            color = ShelfTheme.colors.secondary,
+            chevron = 11.dp,
+            inner = PaddingValues(bottom = 8.dp),
+            modifier = Modifier.padding(top = if (item.first) 0.dp else 6.dp),
+            onClick = { onToggle(item.sub.key) },
+        )
+
+        is ShelfItem.Spines -> SpinesRow(item.books, shelfWidth)
+
+        is ShelfItem.Covers -> Row(
+            Modifier.padding(start = Side, end = Side, bottom = if (item.last) 6.dp else CoverGap),
+            horizontalArrangement = Arrangement.spacedBy(CoverGap),
+        ) {
+            for (book in item.books) {
+                BookCover(
+                    book = book,
+                    titleStyle = ShelfType.CoverTitle,
+                    authorStyle = ShelfType.CoverAuthor,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(164.dp),
+                )
+            }
+            repeat(coversPerRow(shelfWidth) - item.books.size) { Spacer(Modifier.weight(1f)) }
+        }
+
+        is ShelfItem.Strip -> Column(Modifier.padding(horizontal = Side)) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .height(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                for (book in item.books.take(MAX_STRIP_PIECES)) {
+                    StripPiece(
+                        book,
+                        Modifier
+                            .weight(book.naturalWidth)
+                            .fillMaxHeight(),
+                    )
+                }
+            }
+            Plank()
+        }
+    }
+}
+
+/** More pieces than this would be too thin to see, and would leave no room between the gaps. */
+private const val MAX_STRIP_PIECES = 60
+
+@Composable
+private fun Heading(
+    name: String,
+    count: Int,
+    open: Boolean,
+    nameStyle: TextStyle,
+    countStyle: TextStyle,
+    color: Color,
+    chevron: Dp,
+    inner: PaddingValues,
+    modifier: Modifier,
+    onClick: () -> Unit,
+) {
+    val state = stringResource(if (open) R.string.shelf_is_open else R.string.shelf_is_closed)
+    val turn by animateFloatAsState(if (open) 0f else -90f, label = "chevron")
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics {
+                heading()
+                stateDescription = state
+            }
+            .heightIn(min = 48.dp)
+            .padding(horizontal = Side)
+            .padding(inner),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = name,
+                style = nameStyle,
+                color = color,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            Spacer(Modifier.width(7.dp))
+            Text(count.toString(), style = countStyle, color = ShelfTheme.colors.secondary)
+        }
+        Icon(
+            painter = painterResource(R.drawable.ic_chevron_down),
+            contentDescription = null,
+            tint = color,
+            modifier = Modifier
+                .padding(start = 12.dp)
+                .size(chevron)
+                .rotate(turn),
+        )
+    }
+}
+
+/** The line that books stand on. */
+@Composable
+private fun Plank() {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(3.dp)
+            .background(ShelfTheme.colors.shelfLine, RoundedCornerShape(2.dp)),
+    )
+}
+
+@Composable
+private fun SpinesRow(books: List<Book>, shelfWidth: Dp) {
+    val row = remember(books, shelfWidth) { SpineRow.layOut(books, shelfWidth.value) }
+    Column {
+        if (row.scrolls) {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = Side),
+                horizontalArrangement = Arrangement.spacedBy(SpineRow.GAP.dp),
+                verticalAlignment = Alignment.Bottom,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(RowHeight)
+                    .nestedScroll(KeepSidewaysScroll),
+            ) {
+                items(row.spines, key = { it.book.id }) { BookSpine(it) }
+            }
+        } else {
+            StandingRow(row)
+        }
+        Box(Modifier.padding(horizontal = Side)) { Plank() }
+    }
+}
+
+@Composable
+private fun StandingRow(row: SpineRow) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(RowHeight)
+            .padding(horizontal = Side),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        row.spines.forEachIndexed { i, spine ->
+            if (i > 0) Spacer(Modifier.width(SpineRow.GAP.dp))
+            val leans = row.lean > 0f && i == row.spines.lastIndex
+            BookSpine(
+                spine,
+                if (leans) {
+                    Modifier
+                        .padding(start = row.leanSpace.dp)
+                        .graphicsLayer {
+                            rotationZ = -row.lean
+                            transformOrigin = TransformOrigin(0f, 1f)
+                        }
+                } else {
+                    Modifier
+                },
+            )
+        }
+        row.faceOut?.let { book ->
+            if (row.spines.isNotEmpty()) Spacer(Modifier.width(SpineRow.FACE_GAP.dp))
+            BookCover(
+                book = book,
+                titleStyle = ShelfType.FaceTitle,
+                authorStyle = ShelfType.CoverAuthor,
+                onShelf = true,
+                padding = PaddingValues(start = 10.dp, end = 5.dp, top = 12.dp, bottom = 12.dp),
+                modifier = Modifier.size(SpineRow.FACE_WIDTH.dp, SpineRow.FACE_HEIGHT.dp),
+            )
+        }
+        row.note?.let { why ->
+            Text(
+                text = why,
+                style = ShelfType.Note,
+                color = ShelfTheme.colors.secondary,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 14.dp, bottom = 14.dp),
+            )
+        }
+    }
+}
+
+/** Keeps the rest of a sideways swipe inside the row, so that reaching its end never changes the tab. */
+private object KeepSidewaysScroll : NestedScrollConnection {
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource) =
+        Offset(available.x, 0f)
+
+    override suspend fun onPostFling(consumed: Velocity, available: Velocity) = Velocity(available.x, 0f)
+}

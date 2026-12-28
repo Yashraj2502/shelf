@@ -19,9 +19,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.shelf.books.R
+import app.shelf.books.ui.shelf.ShelfPage
 import app.shelf.books.ui.theme.ShelfTheme
 import app.shelf.books.ui.theme.ShelfType
 import kotlinx.coroutines.launch
@@ -42,12 +42,11 @@ fun ShelfApp() {
             beyondViewportPageCount = Tab.entries.size - 1,
             key = { Tab.entries[it] },
         ) { page ->
-            val title = when (Tab.entries[page]) {
-                Tab.Shelf -> R.string.shelf_title
-                Tab.Add -> R.string.add_title
-                Tab.Search -> R.string.search_title
+            when (Tab.entries[page]) {
+                Tab.Shelf -> ShelfPage()
+                Tab.Add -> TabPage(stringResource(R.string.add_title))
+                Tab.Search -> TabPage(stringResource(R.string.search_title))
             }
-            TabPage(stringResource(title))
         }
         TabPill(
             // Follows the finger during a swipe, not only the final page.
@@ -78,16 +77,4 @@ private fun TabPage(title: String) {
                 .semantics { heading() },
         )
     }
-}
-
-@Preview(widthDp = 390, heightDp = 844)
-@Composable
-private fun ShelfAppPreview() {
-    ShelfTheme(darkTheme = false) { ShelfApp() }
-}
-
-@Preview(widthDp = 390, heightDp = 844)
-@Composable
-private fun ShelfAppDarkPreview() {
-    ShelfTheme(darkTheme = true) { ShelfApp() }
 }

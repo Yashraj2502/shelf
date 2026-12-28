@@ -144,7 +144,7 @@ private fun TabLabel(tab: Tab, color: () -> Color, modifier: Modifier) {
             style = ShelfType.Pill.copy(textAlign = TextAlign.Center),
             color = color,
             maxLines = 1,
-            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = ShelfType.Pill.fontSize),
+            autoSize = TextAutoSize.StepBased(minFontSize = minOf(smallestText().value, ShelfType.Pill.fontSize.value).sp, maxFontSize = ShelfType.Pill.fontSize),
             modifier = Modifier.weight(1f, fill = false),
         )
     }

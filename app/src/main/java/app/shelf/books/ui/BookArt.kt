@@ -1,0 +1,243 @@
+package app.shelf.books.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.shelf.books.R
+import app.shelf.books.domain.Book
+import app.shelf.books.domain.Spine
+import app.shelf.books.domain.authorSurname
+import app.shelf.books.ui.theme.BookTone
+import app.shelf.books.ui.theme.ShelfTheme
+import app.shelf.books.ui.theme.ShelfType
+import app.shelf.books.ui.theme.bookTones
+
+/** The colours of a book: its own if it has them, otherwise some that always stay the same for its id. */
+@Composable
+@ReadOnlyComposable
+fun Book.tone(): BookTone {
+    val tones = bookTones(ShelfTheme.colors.isDark)
+    val tone = tones[Math.floorMod(id * 5 + 2, tones.size)]
+    val color = spineColor ?: return tone
+    return tone.copy(background = Color(color), text = Color(spineTextColor ?: return tone))
+}
+
+/** What TalkBack reads for a book, such as "Emma, Jane Austen, owned". */
+@Composable
+fun Book.spoken(): String {
+    val state = stringResource(
+        when {
+            isOwned -> R.string.book_owned
+            isGift -> R.string.book_gift
+            else -> R.string.book_to_buy
+        },
+    )
+    return listOf(title, author, state).filter { it.isNotEmpty() }.joinToString(", ")
+}
+
+/** A dashed outline with no fill: a book I still have to buy. The foot is open where it stands on a shelf. */
+private fun Modifier.dashedOutline(color: Color, corner: Dp, openFoot: Boolean) = drawWithCache {
+    val stroke = 1.dp.toPx()
+    val half = stroke / 2
+    val radius = corner.toPx()
+    val right = size.width - half
+    val path = Path().apply {
+        if (openFoot) {
+            moveTo(half, size.height)
+            lineTo(half, half + radius)
+            quadraticTo(half, half, half + radius, half)
+            lineTo(right - radius, half)
+            quadraticTo(right, half, right, half + radius)
+            lineTo(right, size.height)
+        } else {
+            addRoundRect(RoundRect(Rect(half, half, right, size.height - half), CornerRadius(radius)))
+        }
+    }
+    val dashes = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 2.dp.toPx()))
+    onDrawBehind { drawPath(path, color, style = Stroke(stroke, pathEffect = dashes)) }
+}
+
+@Composable
+private fun Modifier.bookSurface(book: Book, corner: Dp, onShelf: Boolean): Modifier {
+    if (!book.isOwned) return dashedOutline(ShelfTheme.colors.dashes, corner, openFoot = onShelf)
+    val foot = if (onShelf) 0.dp else corner
+    val shape = RoundedCornerShape(topStart = corner, topEnd = corner, bottomStart = foot, bottomEnd = foot)
+    return clip(shape).background(book.tone().background)
+}
+
+@Composable
+fun BookSpine(spine: Spine, modifier: Modifier = Modifier) {
+    val book = spine.book
+    val color = if (book.isOwned) book.tone().text else ShelfTheme.colors.ink
+    val spoken = book.spoken()
+    Layout(
+        modifier = modifier
+            .size(spine.width.dp, spine.height.dp)
+            .clearAndSetSemantics { contentDescription = spoken }
+            .bookSurface(book, corner = 3.dp, onShelf = true),
+        content = {
+            SpineText(book.title, if (book.title.length > 20) ShelfType.SpineLong else ShelfType.Spine, color)
+            SpineText(book.authorSurname, ShelfType.SpineAuthor, color)
+        },
+    ) { (titleText, authorText), constraints ->
+        // The text is measured lying down, then turned to run from the top to the foot.
+        val top = 11.dp.roundToPx()
+        val foot = 9.dp.roundToPx()
+        val length = constraints.maxHeight - top - foot
+        val title = titleText.measure(Constraints(maxWidth = length, maxHeight = constraints.maxWidth))
+        val author = authorText.measure(Constraints(maxHeight = constraints.maxWidth))
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            title.placeWithLayer((constraints.maxWidth + title.height) / 2, top) {
+                rotationZ = 90f
+                transformOrigin = TransformOrigin(0f, 0f)
+            }
+            if (title.width + author.width + 12.dp.roundToPx() <= length) {
+                author.placeWithLayer(
+                    (constraints.maxWidth + author.height) / 2,
+                    constraints.maxHeight - foot - author.width,
+                ) {
+                    rotationZ = 90f
+                    transformOrigin = TransformOrigin(0f, 0f)
+                }
+            }
+        }
+    }
+}
+
+/** One line that shrinks a little before it is cut off, so long titles and large text still fit. */
+@Composable
+private fun SpineText(text: String, style: TextStyle, color: Color) {
+    BasicText(
+        text = text,
+        style = style,
+        color = { color },
+        maxLines = 1,
+        softWrap = false,
+        overflow = TextOverflow.Ellipsis,
+        autoSize = TextAutoSize.StepBased(minFontSize = minOf(smallestText().value, style.fontSize.value).sp, maxFontSize = style.fontSize, stepSize = 1.sp),
+    )
+}
+
+/** The front of a book. Until there is a real cover, it shows a drawn sun and waves. */
+@Composable
+fun BookCover(
+    book: Book,
+    titleStyle: TextStyle,
+    authorStyle: TextStyle,
+    modifier: Modifier = Modifier,
+    corner: Dp = 4.dp,
+    onShelf: Boolean = false,
+    padding: PaddingValues = PaddingValues(start = 9.dp, end = 4.dp, top = 11.dp, bottom = 11.dp),
+) {
+    val tone = book.tone()
+    val ink = ShelfTheme.colors.ink
+    val spoken = book.spoken()
+    Box(
+        modifier
+            .clearAndSetSemantics { contentDescription = spoken }
+            .bookSurface(book, corner, onShelf)
+            .then(if (book.isOwned) Modifier.drawBehindArt(book.id, tone) else Modifier),
+    ) {
+        Column(Modifier.fillMaxSize().padding(padding), verticalArrangement = Arrangement.SpaceBetween) {
+            BasicText(
+                text = book.title,
+                style = titleStyle,
+                color = { if (book.isOwned) tone.text else ink },
+                overflow = TextOverflow.Ellipsis,
+                autoSize = WholeWords(titleStyle.fontSize, smallestText()),
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            Text(
+                text = book.author,
+                style = authorStyle,
+                color = if (book.isOwned) Color.White else ink,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+// The picture is drawn in units of 110 by 164 and stretched to the cover, as in the prototype.
+private const val ART_WIDTH = 110f
+private const val ART_HEIGHT = 164f
+
+private fun Modifier.drawBehindArt(id: Long, tone: BookTone) = drawWithCache {
+    val turn = Math.floorMod(id, 4)
+    val even = Math.floorMod(id, 2)
+    val back = wave(width = 200f, base = 104f, rise = 18f, length = 80f + turn * 14f, phase = even)
+    val front = wave(width = 200f, base = 134f, rise = 9f, length = 60f, phase = even + 1)
+    onDrawBehind {
+        scale(size.width / ART_WIDTH, size.height / ART_HEIGHT, pivot = Offset.Zero) {
+            drawOval(tone.sun, topLeft = Offset(50f, 58f), size = Size(48f, 48f))
+            drawPath(back, tone.wave)
+            drawPath(front, tone.deepWave)
+        }
+    }
+}
+
+/** A row of waves with everything below them filled. */
+fun wave(width: Float, base: Float, rise: Float, length: Float, phase: Int) = Path().apply {
+    moveTo(0f, 170f)
+    lineTo(0f, base)
+    var x = 0f
+    var step = 0
+    while (x <= width) {
+        val height = if ((step + phase) % 2 == 1) rise else -rise
+        quadraticTo(x + length / 4, base + height, x + length / 2, base)
+        x += length / 2
+        step++
+    }
+    lineTo(x, 170f)
+    close()
+}
+
+/** One book in the strip of a closed shelf. */
+@Composable
+fun StripPiece(book: Book, modifier: Modifier = Modifier) {
+    val dashes = ShelfTheme.colors.dashes
+    val color = book.tone().background
+    Box(
+        if (book.isOwned) {
+            modifier.drawBehind { drawRect(color) }
+        } else {
+            modifier.dashedOutline(dashes, corner = 0.dp, openFoot = true)
+        },
+    )
+}

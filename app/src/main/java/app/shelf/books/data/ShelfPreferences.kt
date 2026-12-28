@@ -1,0 +1,62 @@
+package app.shelf.books.data
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import androidx.datastore.preferences.preferencesDataStoreFile
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+
+/** How I left the shelf: which view, which shelves are closed. */
+data class ShelfLook(val covers: Boolean = false, val closed: Set<String> = emptySet())
+
+/** The place in the list where I stopped scrolling. */
+data class ScrollPlace(val index: Int = 0, val offset: Int = 0)
+
+/** Small settings, kept apart from the library. If the file is damaged, they go back to normal. */
+class ShelfPreferences(private val store: DataStore<Preferences>) {
+    constructor(context: Context) : this(
+        PreferenceDataStoreFactory.create(
+            corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
+            produceFile = { context.preferencesDataStoreFile("settings") },
+        ),
+    )
+
+    val look: Flow<ShelfLook> = store.data
+        .map { ShelfLook(covers = it[COVERS] ?: false, closed = it[CLOSED].orEmpty()) }
+        .distinctUntilChanged()
+
+    suspend fun setCovers(covers: Boolean) {
+        store.edit { it[COVERS] = covers }
+    }
+
+    suspend fun changeClosed(change: (Set<String>) -> Set<String>) {
+        store.edit { it[CLOSED] = change(it[CLOSED].orEmpty()) }
+    }
+
+    suspend fun scrollPlace(): ScrollPlace =
+        store.data.first().let { ScrollPlace(it[SCROLL_INDEX] ?: 0, it[SCROLL_OFFSET] ?: 0) }
+
+    suspend fun setScrollPlace(place: ScrollPlace) {
+        store.edit {
+            it[SCROLL_INDEX] = place.index
+            it[SCROLL_OFFSET] = place.offset
+        }
+    }
+
+    private companion object {
+        val COVERS = booleanPreferencesKey("shelf_covers")
+        val CLOSED = stringSetPreferencesKey("shelf_closed")
+        val SCROLL_INDEX = intPreferencesKey("shelf_scroll_index")
+        val SCROLL_OFFSET = intPreferencesKey("shelf_scroll_offset")
+    }
+}

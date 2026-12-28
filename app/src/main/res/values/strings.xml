@@ -6,6 +6,19 @@
     <string name="tab_search">Search</string>
 
     <string name="shelf_title">My books</string>
+    <string name="shelf_show_covers">Covers</string>
+    <string name="shelf_show_spines">Spines</string>
+    <string name="shelf_close_all">Close all shelves</string>
+    <string name="shelf_open_all">Open all shelves</string>
+    <string name="shelf_is_open">open</string>
+    <string name="shelf_is_closed">closed</string>
+    <string name="shelf_unsorted">Unsorted</string>
+    <string name="shelf_other">Other</string>
+
+    <string name="book_owned">owned</string>
+    <string name="book_to_buy">to buy</string>
+    <string name="book_gift">gift to buy</string>
+
     <string name="add_title">Add a book</string>
     <string name="search_title">Do I have it?</string>
 </resources>
