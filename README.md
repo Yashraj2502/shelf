@@ -4,7 +4,7 @@
 
 A personal Android app that organises physical books, manga and light novels.
 
-Current version: **0.9** (early; no backup yet)
+Current version: **0.10** (early; no backup yet)
 
 <p>
   <img src="docs/screenshots/shelf-spines.png" width="260" alt="The shelf with spines. All books are dashed outlines, because none have been bought yet.">
@@ -23,6 +23,7 @@ Current version: **0.9** (early; no backup yet)
 - Adds a series with the volumes you have, written like `1-5, 7`.
 - Suggests books from Open Library while you type a title. If you pick one, it fills in the author and a shelf, but only where you typed nothing, and fetches the cover after you save. Without a connection you type it all yourself.
 - Scans the barcodes of books, one after another. It says whether you own the book, which volume of which series it is, and where it will go. Nothing is added until you confirm, and it can be undone. If the camera is not allowed or does not work, you can type the ISBN.
+- Takes links and text from the share menu of other apps. A link goes into the link field of a new book and other words into the reason. You type the title yourself, because a post seldom names the book.
 - Looks up the cover and details of a saved book again when you ask for it on its page.
 - Gives a spine the main colour of its cover.
 - Warns as soon as you type a title you already own, collect or want to buy. A second copy can be saved as a gift, which leaves the list when bought.
@@ -43,7 +44,6 @@ Tried on a Pixel 7a with Android 16, except for the camera: reading a barcode wi
 
 ## Planned
 
-- Reading screenshots, and sharing links into the app
 - Real spines from a photo
 - Backup and restore
 
@@ -106,6 +106,8 @@ The app goes online only for these things:
 | The first time the app is online, without asking | The cover numbers of the 26 starter books, one after the other. Books you removed are left out. | covers.openlibrary.org |
 
 Open Library is run by the Internet Archive and often passes the app on to archive.org for the picture. Like every website, they also see your internet address. Each request names the app and its version, and the contact address if you set one while building.
+
+What you share into the app is kept on the phone like anything you type, and is not sent.
 
 The camera is on only while the scan page is open. Barcodes are read on the phone. The pictures are never stored or sent. Android asks before the camera is used the first time, and you can say no.
 

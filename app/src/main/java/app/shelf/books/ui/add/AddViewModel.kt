@@ -26,6 +26,7 @@ import app.shelf.books.domain.check
 import app.shelf.books.domain.isTelling
 import app.shelf.books.domain.isUnsorted
 import app.shelf.books.domain.markOwned
+import app.shelf.books.domain.readShared
 import app.shelf.books.domain.shelvesOf
 import app.shelf.books.domain.toBook
 import app.shelf.books.lookup.Covers
@@ -34,6 +35,7 @@ import app.shelf.books.ui.Lookup
 import app.shelf.books.ui.Notices
 import app.shelf.books.ui.book.Landing
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -74,10 +76,14 @@ class AddViewModel(
     /** Put there by the app, so there is no need to ask about it. */
     private var knownTitle = ""
 
+    /** What I typed last time is back in the form. */
+    private val ready = CompletableDeferred<Unit>()
+
     init {
         viewModelScope.launch { snapshotFlow { form.title.text.toString() }.collectLatest(::lookUp) }
         viewModelScope.launch {
             drafts.readNew()?.let(::giveBack)
+            ready.complete(Unit)
             combine(snapshotFlow { form.draft() }, books.books, ::Pair).collectLatest { (draft, library) ->
                 drafts.putNew(draft.takeUnless { it.isEmpty })
                 problem = null
@@ -170,14 +176,24 @@ class AddViewModel(
     fun start(title: String) = start(NewBook(title = title.trim()))
 
     /** Starts with what is known about a book I scanned. */
-    fun start(book: NewBook) {
+    fun start(book: NewBook, @StringRes busy: Int = R.string.add_unfinished) {
         // Another scan without a title is nothing I wrote.
         if (!form.draft().copy(isbn = null, owned = false).isEmpty) {
-            notices.show(R.string.add_unfinished)
+            notices.show(busy)
             return
         }
         if (book.found != null) knownTitle = book.title
         form.show(book)
+    }
+
+    /** Starts with a link or text from another app. */
+    fun share(text: String) {
+        val book = readShared(text) ?: return
+        viewModelScope.launch {
+            ready.await()
+            // The same link once more changes nothing.
+            if (book.link.isEmpty() || form.link.text.toString() != book.link) start(book, R.string.add_share_again)
+        }
     }
 
     /** Never overwrites something I have started typing since. */

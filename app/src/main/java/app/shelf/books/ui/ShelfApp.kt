@@ -60,6 +60,9 @@ import kotlinx.coroutines.withContext
 @Composable
 fun ShelfApp(
     notices: Notices,
+    /** Text from another app, for a new book. */
+    shared: String? = null,
+    onSharedTaken: () -> Unit = {},
     model: BookViewModel = viewModel(factory = BookViewModel.Factory),
     add: AddViewModel = viewModel(factory = AddViewModel.Factory),
     search: SearchViewModel = viewModel(factory = SearchViewModel.Factory),
@@ -76,6 +79,15 @@ fun ShelfApp(
     // The pill and swiping are off, so that I do not leave a half written book by accident.
     val writing = add.form.hasTitle && pager.targetPage == Tab.Add.ordinal
     LaunchedEffect(add.added) { if (add.added != null) goTo(Tab.Shelf) }
+    LaunchedEffect(shared) {
+        if (shared == null) return@LaunchedEffect
+        add.share(shared)
+        scan.close()
+        // Asks first if that page has changes, and then Add is behind it.
+        model.leave()
+        goTo(Tab.Add)
+        onSharedTaken()
+    }
     // The keyboard must not stay open for a field on another tab.
     LaunchedEffect(pager.targetPage) { focus.clearFocus() }
     // Goes back to the shelf. What I typed stays on Add. While the keyboard is open, back only closes that:

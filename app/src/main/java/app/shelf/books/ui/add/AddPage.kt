@@ -105,7 +105,7 @@ fun AddPage(
             )
             // Keeps the heading in its place while the button is not there.
             Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
-                if (form.hasTitle || form.isbn != null) {
+                if (!form.draft().isEmpty) {
                     Box(
                         Modifier
                             .clip(CircleShape)

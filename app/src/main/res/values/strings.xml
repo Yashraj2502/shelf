@@ -134,6 +134,7 @@
     <string name="add_cleared">What you typed was cleared</string>
     <string name="add_not_saved">That could not be saved. What you typed is still here, so you can try again.</string>
     <string name="add_unfinished">Finish or cancel this book first</string>
+    <string name="add_share_again">Finish or cancel this book first, then share again</string>
 
     <string name="scan_title">Scan books</string>
     <string name="scan_done">Done</string>
