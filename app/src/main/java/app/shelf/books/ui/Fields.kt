@@ -244,9 +244,9 @@ fun SwitchRow(text: String, on: Boolean, onToggle: () -> Unit) {
 
 /** A button that is only its text, for the top of a page. */
 @Composable
-fun BarButton(text: String, style: TextStyle, color: Color, onClick: () -> Unit) {
+fun BarButton(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
-        Modifier
+        modifier
             .clip(CircleShape)
             .clickable(role = Role.Button, onClick = onClick)
             .heightIn(min = 48.dp)

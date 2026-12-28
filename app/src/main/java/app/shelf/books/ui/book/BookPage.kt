@@ -138,7 +138,7 @@ fun BookPageView(page: BookPage, actions: BookActions) {
                 BarButton(stringResource(R.string.back), ShelfType.StrongButton, ShelfTheme.colors.ink) {
                     actions.leave(Leave.Close)
                 }
-                BarButton(stringResource(R.string.remove), ShelfType.TextButton, ShelfTheme.colors.error, actions.remove)
+                BarButton(stringResource(R.string.remove), ShelfType.TextButton, ShelfTheme.colors.error, onClick = actions.remove)
             }
             Column(
                 Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 24.dp),

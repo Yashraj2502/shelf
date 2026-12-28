@@ -52,7 +52,7 @@ fun SettingsPage(model: SettingsViewModel) {
     ) {
         Column(Modifier.widthIn(max = 600.dp).fillMaxWidth()) {
             Box(Modifier.padding(start = 12.dp, top = 12.dp)) {
-                BarButton(stringResource(R.string.back), ShelfType.StrongButton, colors.ink, model::close)
+                BarButton(stringResource(R.string.back), ShelfType.StrongButton, colors.ink, onClick = model::close)
             }
             Column(
                 Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 24.dp),

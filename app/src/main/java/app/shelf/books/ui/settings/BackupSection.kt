@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -44,6 +45,9 @@ import app.shelf.books.ui.theme.FixedColors
 import app.shelf.books.ui.theme.ShelfTheme
 import app.shelf.books.ui.theme.ShelfType
 import java.time.LocalDate
+
+/** The words of a quiet button line up with the text above, not the room around them. */
+private val InLine = Modifier.offset(x = (-8).dp)
 
 @Composable
 fun BackupSection(model: SettingsViewModel) {
@@ -95,7 +99,7 @@ fun BackupSection(model: SettingsViewModel) {
                         .border(1.dp, colors.ink, CircleShape),
                 )
                 if (model.hasSafetyCopy && !busy) {
-                    BarButton(stringResource(R.string.backup_go_back), ShelfType.TextButton, colors.secondary, model::readSafetyCopy)
+                    BarButton(stringResource(R.string.backup_go_back), ShelfType.TextButton, colors.secondary, InLine, model::readSafetyCopy)
                 }
             }
         }
@@ -146,7 +150,7 @@ private fun ReminderSwitch(model: SettingsViewModel) {
                 color = colors.error,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
-            BarButton(stringResource(R.string.reminder_allow), ShelfType.TextButton, colors.ink) {
+            BarButton(stringResource(R.string.reminder_allow), ShelfType.TextButton, colors.ink, InLine) {
                 context.startActivity(
                     Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
                 )
