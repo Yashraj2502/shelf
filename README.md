@@ -2,7 +2,7 @@
 
 A personal Android app that organises physical books, manga and light novels.
 
-Current version: **0.0.2** (the starting point; there is no app to use yet)
+Current version: **0.0.3** (the starting point; there is no app to use yet)
 
 ## What it does today
 
@@ -47,7 +47,7 @@ One module, `app`. It holds only the Android Studio template for now.
 
 ## Privacy
 
-The app stores nothing and sends nothing yet. The plan is to keep everything on the phone and go online only to look up book details.
+The app stores nothing and sends nothing yet. Android's automatic cloud backup is switched off for it. The plan is to keep everything on the phone and go online only to look up book details.
 
 ## Backup and restore
 
