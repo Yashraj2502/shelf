@@ -80,7 +80,7 @@ Three tabs, in this order: **Shelf, Add, Search**.
 - Swiping sideways also changes tab, and the next tab slides in under the finger.
 - A swipe that starts on a row that can scroll sideways scrolls that row. It never changes tab.
 - Once a title is typed on Add, swiping is off and the pill gives way to the Save button. What I typed stays until I save or cancel, even if the app is closed.
-- Book page, Settings, Scan, Screenshots and Spine photo open over the tabs. System back and predictive back work everywhere.
+- Book page, Settings, Scan and Screenshots open over the tabs. System back and predictive back work everywhere.
 - Returning to the shelf keeps my scroll position and which shelves are closed, also after a restart.
 
 ## Shelf
@@ -125,7 +125,7 @@ See `01-shelf.png`, `02-manga.png`, `03-collapsed.png`, `04-covers.png`, `11-dar
 
 See `05-book.png`.
 
-Cover, title, author, stars (owned books only, with a word such as "Really liked it"), "Why I bought it" or "Why I want it", "My opinion (optional)" (owned books only), "Reel or post link" with an Open button, Category, Sub-category, Language, and Spine.
+Cover, title, author, stars (owned books only, with a word such as "Really liked it"), "Why I bought it" or "Why I want it", "My opinion (optional)" (owned books only), "Reel or post link" with an Open button, Category, Sub-category and Language.
 
 **Saving.** Everything I change on this page is a draft until I save it.
 
@@ -179,15 +179,9 @@ See `09-search.png`. The heading is "Do I have it?".
 
 ## Spines
 
-See `12-spine-photo.png`.
+There is no public database of book spines, so the spine comes from the cover: take its main colour and draw the spine with it. Text contrast must be at least 4.5 to 1. With no cover, use the palette and the wave picture.
 
-There is no public database of book spines, so:
-
-1. **Automatic.** Take the main colour from the cover and draw the spine with it. Text contrast must be at least 4.5 to 1. With no cover, use the palette and the wave picture.
-2. **From a photo.** "Use real spine" on a book: I photograph or pick a picture, crop it, and it becomes the spine.
-3. **From one photo of a whole row.** "Use real spines" on a series: I photograph the volumes side by side. Suggest the cut lines, with equal widths as the starting point. I drag any line that is off, and say which volume is first. Manga spines often form one picture, so keep the pieces the same height and cut without gaps.
-
-Shrink photos before storing them. Always allow going back to the automatic spine.
+There are no spine photos. I decided against them, so `12-spine-photo.png` no longer applies. The `spinePath` fields stay in the database, unused.
 
 ## Getting books in
 
@@ -208,7 +202,7 @@ See `10-settings.png`.
 - **Backup:** when the last one was made, "Save a backup", "Restore from a file", and "Remind me every month".
 - The version, small, at the bottom.
 
-**Backup file.** One `.zip`, saved where I choose with the system file picker. It holds a JSON file with a format version, plus the cover and spine images. Restoring:
+**Backup file.** One `.zip`, saved where I choose with the system file picker. It holds a JSON file with a format version, plus the cover images. Restoring:
 
 - checks the whole file before touching anything, and rejects damaged files, unsafe paths and absurd sizes;
 - shows what is inside and asks before replacing my library;
@@ -274,7 +268,7 @@ On a real phone running Android 16 or later:
 7. Edit a book, kill the app, reopen it: the draft is still there.
 8. Share a reel link and a screenshot into the app from another app.
 9. Scan three books in a row, one of which I already own.
-10. Photograph a row of volumes, move a cut line, and use the result.
+10. Buy a book: its faded cover and spine get their full colour.
 11. Back up, uninstall, reinstall, restore: everything is back, images included.
 12. Try to restore a damaged file. It is refused and nothing changes.
 13. Repeat the main screens in dark mode, at 200% text, and with TalkBack.

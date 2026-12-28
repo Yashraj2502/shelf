@@ -4,7 +4,7 @@
 
 A personal Android app that organises physical books, manga and light novels.
 
-Current version: **0.11** (early; no backup yet)
+Current version: **0.11.1** (early; no backup yet)
 
 <p>
   <img src="docs/screenshots/shelf-spines.png" width="260" alt="The shelf with spines. All books are pale with a dashed edge, because none have been bought yet.">
@@ -44,7 +44,6 @@ Tried on a Pixel 7a with Android 16, except for the camera: reading a barcode wi
 
 ## Planned
 
-- Real spines from a photo
 - Backup and restore
 
 The full plan is in [docs/SPEC.md](docs/SPEC.md). The pictures in `docs/design/` are the design, not the finished app.
