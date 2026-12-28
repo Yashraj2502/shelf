@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.layout.Layout
@@ -36,6 +37,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -72,25 +74,31 @@ fun Book.spoken(): String {
 }
 
 /** A dashed outline with no fill: a book I still have to buy. The foot is open where it stands on a shelf. */
-private fun Modifier.dashedOutline(color: Color, corner: Dp, openFoot: Boolean) = drawWithCache {
-    val stroke = 1.dp.toPx()
-    val half = stroke / 2
-    val radius = corner.toPx()
-    val right = size.width - half
-    val path = Path().apply {
+class DashedOutline(size: Size, corner: Float, openFoot: Boolean, density: Density) {
+    private val stroke = with(density) {
+        Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 2.dp.toPx())))
+    }
+    private val path = Path().apply {
+        val half = stroke.width / 2
+        val right = size.width - half
         if (openFoot) {
             moveTo(half, size.height)
-            lineTo(half, half + radius)
-            quadraticTo(half, half, half + radius, half)
-            lineTo(right - radius, half)
-            quadraticTo(right, half, right, half + radius)
+            lineTo(half, half + corner)
+            quadraticTo(half, half, half + corner, half)
+            lineTo(right - corner, half)
+            quadraticTo(right, half, right, half + corner)
             lineTo(right, size.height)
         } else {
-            addRoundRect(RoundRect(Rect(half, half, right, size.height - half), CornerRadius(radius)))
+            addRoundRect(RoundRect(Rect(half, half, right, size.height - half), CornerRadius(corner)))
         }
     }
-    val dashes = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 2.dp.toPx()))
-    onDrawBehind { drawPath(path, color, style = Stroke(stroke, pathEffect = dashes)) }
+
+    fun draw(scope: DrawScope, color: Color) = scope.drawPath(path, color, style = stroke)
+}
+
+private fun Modifier.dashedOutline(color: Color, corner: Dp, openFoot: Boolean) = drawWithCache {
+    val outline = DashedOutline(size, corner.toPx(), openFoot, density = this)
+    onDrawBehind { outline.draw(this, color) }
 }
 
 @Composable
@@ -161,13 +169,15 @@ fun BookCover(
     titleStyle: TextStyle,
     authorStyle: TextStyle,
     modifier: Modifier = Modifier,
+    /** What stands at the foot, and what TalkBack reads. A series shows its count instead of the author. */
+    foot: String = book.author,
+    spoken: String = book.spoken(),
     corner: Dp = 4.dp,
     onShelf: Boolean = false,
     padding: PaddingValues = PaddingValues(start = 9.dp, end = 4.dp, top = 11.dp, bottom = 11.dp),
 ) {
     val tone = book.tone()
     val ink = ShelfTheme.colors.ink
-    val spoken = book.spoken()
     Box(
         modifier
             .clearAndSetSemantics { contentDescription = spoken }
@@ -184,7 +194,7 @@ fun BookCover(
                 modifier = Modifier.weight(1f, fill = false),
             )
             Text(
-                text = book.author,
+                text = foot,
                 style = authorStyle,
                 color = if (book.isOwned) Color.White else ink,
                 maxLines = 2,

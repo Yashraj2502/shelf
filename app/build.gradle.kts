@@ -7,7 +7,7 @@ plugins {
 
 // The one place to change the version. CLAUDE.md explains when to raise which part.
 val versionMajor = 0
-val versionMinor = 3
+val versionMinor = 4
 val versionFix = 0
 
 android {

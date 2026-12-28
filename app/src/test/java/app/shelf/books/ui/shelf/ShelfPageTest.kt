@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -13,18 +14,23 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.shelf.books.MainActivity
 import app.shelf.books.ShelfApplication
 import app.shelf.books.domain.Book
+import app.shelf.books.domain.Volume
 import app.shelf.books.domain.arrangeShelves
 import app.shelf.books.ui.savePicture
 import app.shelf.books.ui.theme.ShelfTheme
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -120,6 +126,74 @@ class ShelfPageTest {
         compose.onNodeWithText("Add").assertIsSelected()
     }
 
+    private fun owned(vararg numbers: Int) = numbers.map { Volume(it, owned = true) }
+
+    /** The series of the design, only in this test. */
+    private val series = listOf(
+        Book(21, "Iron Tide", "Kaito Mori", "Manga", "Adventure", isSeries = true, volumesOut = 5, volumes = owned(1, 2, 3, 4, 5), why = "Short series, complete set."),
+        Book(22, "The Quiet Swordsmith", "Ren Okabe", "Manga", "Adventure", isSeries = true, volumesOut = 22, volumes = owned(1, 2, 3), why = "Found volume 1 at a book fair."),
+        Book(20, "Lantern Street", "Mio Harada", "Manga", "Slice of life", "English", isSeries = true, volumesOut = 14, volumes = owned(1, 2, 3, 4, 5, 7, 8, 9)),
+        Book(26, "Lantern Street", "Mio Harada", "Manga", "Slice of life", "Japanese", isSeries = true, volumesOut = 14, volumes = owned(1, 2, 3)),
+        Book(40, "Long Runner", "", "Manga", "Slice of life", isSeries = true, volumesOut = 112, volumes = (1..110).filter { it % 9 != 0 }.map { Volume(it, owned = true) }),
+        Book(41, "Not Started", "", "Manga", "Slice of life", isSeries = true, volumesOut = 8),
+    )
+
+    @Test
+    fun `series are read out with their gaps`() {
+        drawSample("series-light", books = series)
+        compose.onNodeWithContentDescription("Lantern Street, English, 8 of 14 volumes, missing 6").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Lantern Street, Japanese, 3 of 14 volumes").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Iron Tide, 5 of 5 volumes").assertIsDisplayed()
+        compose.onNodeWithText("EN 8 of 14, JA 3 of 14").assertIsDisplayed()
+        compose.onNodeWithText("3 of 22").assertIsDisplayed()
+        compose.onNodeWithText("Found volume 1 at a book fair.").assertIsDisplayed()
+    }
+
+    @Test
+    fun `draws series in dark, scrolled down`() = drawSample("series-dark", dark = true, books = series, start = 6)
+
+    @Test
+    fun `draws series as covers`() = drawSample("series-covers", covers = true, books = series)
+
+    @Test
+    fun `draws closed series`() = drawSample(
+        "series-closed", books = series, closed = setOf("manga\nadventure\nirontide", "manga\nslice of life"),
+    )
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-xhdpi", fontScale = 2f)
+    fun `draws series at 200 percent text`() = drawSample("series-large-text", books = series, start = 6)
+
+    @Test
+    fun `a series closes by itself and a wide one keeps the swipe`() {
+        waitForText("History")
+        val books = (compose.activity.application as ShelfApplication).container.books
+        runBlocking {
+            books.add(series[4].copy(id = 0, category = "Comics", subCategory = ""))
+            books.add(series[0].copy(id = 0, category = "Comics", subCategory = ""))
+        }
+        val tide = "Iron Tide, 5 of 5 volumes"
+        waitForBook(tide)
+        // The new shelf stands above History, where the list had stopped.
+        compose.onRoot().performTouchInput { swipeDown(startY = centerY, endY = bottom) }
+        compose.onNodeWithContentDescription(tide).assertIsDisplayed()
+        val long = compose.onNodeWithContentDescription("Long Runner", substring = true).assertIsDisplayed()
+        val width = compose.onRoot().fetchSemanticsNode().size.width
+        fun end() = long.fetchSemanticsNode().let { it.positionInRoot.x + it.size.width }
+        assertTrue("wider than the screen", end() > width)
+        val middle = long.fetchSemanticsNode().boundsInRoot.center.y
+        repeat(20) {
+            compose.onRoot().performTouchInput { swipe(Offset(width - 50f, middle), Offset(50f, middle)) }
+            compose.waitForIdle()
+        }
+        assertTrue("scrolled to its end, but the row ends at ${end()}", end() <= width)
+        compose.onNodeWithText("Shelf").assertIsSelected()
+        compose.onNodeWithText("Iron Tide").performClick()
+        waitUntilGone(tide)
+        compose.onNodeWithContentDescription("Long Runner", substring = true).assertIsDisplayed()
+        compose.savePicture("series-in-app")
+    }
+
     /** The books of the design, only in this test, to compare the drawing with docs/design. */
     private val sample = listOf(
         Book(6, "Emma", "Jane Austen", "Novels", "Classics", owned = true, rating = 4, why = "A friend said to start here."),
@@ -139,15 +213,22 @@ class ShelfPageTest {
         Book(32, "Walden", "Henry David Thoreau", "Science", owned = true),
     )
 
-    private fun drawSample(name: String, dark: Boolean = false, covers: Boolean = false) {
-        val state = ShelfState(arrangeShelves(sample), closed = emptySet(), covers = covers)
+    private fun drawSample(
+        name: String,
+        dark: Boolean = false,
+        covers: Boolean = false,
+        books: List<Book> = sample,
+        closed: Set<String> = emptySet(),
+        start: Int = 0,
+    ) {
+        val state = ShelfState(arrangeShelves(books), closed, covers)
         compose.activity.runOnUiThread {
             compose.activity.setContent {
                 ShelfTheme(darkTheme = dark) {
                     Box(
                         Modifier.background(ShelfTheme.colors.background),
                     ) {
-                        ShelfContent(state, rememberLazyListState(), {}, {}, {})
+                        ShelfContent(state, rememberLazyListState(start), {}, {}, {})
                     }
                 }
             }

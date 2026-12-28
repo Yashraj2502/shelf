@@ -2,7 +2,7 @@
 
 A personal Android app that organises physical books, manga and light novels.
 
-Current version: **0.3** (early; you cannot add books to it yet)
+Current version: **0.4** (early; you cannot add books to it yet)
 
 <p>
   <img src="docs/screenshots/shelf-spines.png" width="260" alt="The shelf with spines. All books are dashed outlines, because none have been bought yet.">
@@ -13,6 +13,7 @@ Current version: **0.3** (early; you cannot add books to it yet)
 
 - Shows the books on shelves by category and sub-category, A to Z, as spines or as covers. A dashed outline is a book to buy.
 - Turns one book to show its cover, with the reason for wanting it, when a shelf has room.
+- Can draw a series as a row of numbered volumes, with a dashed outline where one is missing and for the next one to buy. Two languages share a row. You cannot add a series yet, so this has only been tried in tests on the computer.
 - Closes and opens shelves, one by one or all together.
 - Remembers the view, the closed shelves and the place in the list, also after a restart.
 - Three tabs, Shelf, Add and Search. Switch by swiping or with the pill at the bottom. Add and Search are still empty.
@@ -23,9 +24,8 @@ Tried on a Pixel 7a with Android 16.
 
 ## Planned
 
-- Series on the shelf, with volumes and gaps
 - A page for each book, to edit it
-- Adding a book by hand, with the reason I wanted it
+- Adding a book or a series by hand, with the reason I wanted it
 - Search that answers "do I have volume 6?"
 - Looking up details and covers online
 - Scanning barcodes, reading screenshots, and sharing links into the app
@@ -61,7 +61,7 @@ One module, `app`, with everything under `app/src/main/java/app/shelf/books`:
 |---|---|
 | `data` | The database, the 26 starter books, the one class that reads and changes the library, and small settings |
 | `domain` | The rules, without any Android parts: matching titles, volumes and gaps, sorting, and how books stand in a row |
-| `ui` | The tabs, the pill, and the drawing of spines and covers |
+| `ui` | The tabs, the pill, and the drawing of spines, volumes and covers |
 | `ui.shelf` | The Shelf tab |
 | `ui.theme` | Colours, font and text sizes |
 

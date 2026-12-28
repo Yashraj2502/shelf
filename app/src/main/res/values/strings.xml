@@ -15,6 +15,11 @@
     <string name="shelf_unsorted">Unsorted</string>
     <string name="shelf_other">Other</string>
 
+    <string name="series_count">%1$d of %2$d</string>
+    <string name="series_spoken_count">%1$d of %2$d volumes</string>
+    <string name="series_missing">missing %1$s</string>
+    <string name="series_none_yet">none yet</string>
+
     <string name="book_owned">owned</string>
     <string name="book_to_buy">to buy</string>
     <string name="book_gift">gift to buy</string>

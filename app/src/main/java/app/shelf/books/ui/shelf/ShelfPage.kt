@@ -3,10 +3,12 @@ package app.shelf.books.ui.shelf
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,6 +31,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -66,16 +69,22 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.shelf.books.R
 import app.shelf.books.data.ScrollPlace
 import app.shelf.books.domain.Book
+import app.shelf.books.domain.SeriesRow
+import app.shelf.books.domain.SeriesShelf
 import app.shelf.books.domain.SpineRow
-import app.shelf.books.domain.naturalWidth
+import app.shelf.books.domain.stripWidth
 import app.shelf.books.ui.BookCover
 import app.shelf.books.ui.BookSpine
 import app.shelf.books.ui.StripPiece
+import app.shelf.books.ui.VolumesArt
+import app.shelf.books.ui.progress
+import app.shelf.books.ui.spokenSeries
 import app.shelf.books.ui.theme.ShelfTheme
 import app.shelf.books.ui.theme.ShelfType
 
 private val Side = 20.dp
 private val RowHeight = 190.dp
+private val VolumesHeight = 150.dp
 private val CoverGap = 11.dp
 
 /** Three on a phone. More on a wide screen, so that covers keep the shape of a book. */
@@ -188,7 +197,7 @@ private fun ShelfItemView(item: ShelfItem, shelfWidth: Dp, onToggle: (key: Strin
     when (item) {
         is ShelfItem.CategoryHeading -> Heading(
             name = item.category.name.ifEmpty { stringResource(R.string.shelf_unsorted) },
-            count = item.category.books.size,
+            count = item.category.count.toString(),
             open = item.open,
             nameStyle = ShelfType.Category,
             countStyle = ShelfType.CategoryCount,
@@ -202,7 +211,7 @@ private fun ShelfItemView(item: ShelfItem, shelfWidth: Dp, onToggle: (key: Strin
 
         is ShelfItem.SubHeading -> Heading(
             name = item.sub.name.orEmpty().ifEmpty { stringResource(R.string.shelf_other) },
-            count = item.sub.books.size,
+            count = item.sub.count.toString(),
             open = item.open,
             nameStyle = ShelfType.SubCategory,
             countStyle = ShelfType.SubCategory,
@@ -213,23 +222,45 @@ private fun ShelfItemView(item: ShelfItem, shelfWidth: Dp, onToggle: (key: Strin
             onClick = { onToggle(item.sub.key) },
         )
 
+        is ShelfItem.SeriesHeading -> Heading(
+            name = item.series.name,
+            count = item.series.progress(),
+            open = item.open,
+            nameStyle = ShelfType.SeriesName,
+            countStyle = ShelfType.SeriesCount,
+            color = ShelfTheme.colors.ink,
+            arrow = ShelfTheme.colors.secondary,
+            chevron = 11.dp,
+            inner = PaddingValues(bottom = 8.dp),
+            modifier = Modifier.padding(top = if (item.first) 0.dp else 8.dp),
+            onClick = { onToggle(item.series.key) },
+        )
+
         is ShelfItem.Spines -> SpinesRow(item.books, shelfWidth)
+
+        is ShelfItem.Volumes -> VolumesRow(item.series, shelfWidth)
 
         is ShelfItem.Covers -> Row(
             Modifier.padding(start = Side, end = Side, bottom = if (item.last) 6.dp else CoverGap),
             horizontalArrangement = Arrangement.spacedBy(CoverGap),
         ) {
-            for (book in item.books) {
-                BookCover(
-                    book = book,
-                    titleStyle = ShelfType.CoverTitle,
-                    authorStyle = ShelfType.CoverAuthor,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(164.dp),
-                )
+            for (cover in item.covers) {
+                val size = Modifier
+                    .weight(1f)
+                    .height(164.dp)
+                when (cover) {
+                    is Cover.Single -> BookCover(cover.book, ShelfType.CoverTitle, ShelfType.CoverAuthor, size)
+                    is Cover.Series -> BookCover(
+                        book = cover.series.languages.first(),
+                        titleStyle = ShelfType.CoverTitle,
+                        authorStyle = ShelfType.CoverAuthor,
+                        modifier = size,
+                        foot = cover.series.progress(between = "\n"),
+                        spoken = cover.series.languages.map { it.spokenSeries() }.joinToString(". "),
+                    )
+                }
             }
-            repeat(coversPerRow(shelfWidth) - item.books.size) { Spacer(Modifier.weight(1f)) }
+            repeat(coversPerRow(shelfWidth) - item.covers.size) { Spacer(Modifier.weight(1f)) }
         }
 
         is ShelfItem.Strip -> Column(Modifier.padding(horizontal = Side)) {
@@ -243,7 +274,7 @@ private fun ShelfItemView(item: ShelfItem, shelfWidth: Dp, onToggle: (key: Strin
                     StripPiece(
                         book,
                         Modifier
-                            .weight(book.naturalWidth)
+                            .weight(book.stripWidth)
                             .fillMaxHeight(),
                     )
                 }
@@ -259,12 +290,13 @@ private const val MAX_STRIP_PIECES = 60
 @Composable
 private fun Heading(
     name: String,
-    count: Int,
+    count: String,
     open: Boolean,
     nameStyle: TextStyle,
     countStyle: TextStyle,
     color: Color,
     chevron: Dp,
+    arrow: Color = color,
     inner: PaddingValues,
     modifier: Modifier,
     onClick: () -> Unit,
@@ -284,22 +316,25 @@ private fun Heading(
             .padding(inner),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+        // The count goes below the name when there is no room beside it.
+        FlowRow(
+            Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
                 text = name,
                 style = nameStyle,
                 color = color,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
             )
-            Spacer(Modifier.width(7.dp))
-            Text(count.toString(), style = countStyle, color = ShelfTheme.colors.secondary)
+            Text(count, style = countStyle, color = ShelfTheme.colors.secondary, maxLines = 1)
         }
         Icon(
             painter = painterResource(R.drawable.ic_chevron_down),
             contentDescription = null,
-            tint = color,
+            tint = arrow,
             modifier = Modifier
                 .padding(start = 12.dp)
                 .size(chevron)
@@ -390,6 +425,46 @@ private fun StandingRow(row: SpineRow) {
                     .padding(start = 14.dp, bottom = 14.dp),
             )
         }
+    }
+}
+
+@Composable
+private fun VolumesRow(series: SeriesShelf, shelfWidth: Dp) {
+    val row = remember(series, shelfWidth) { SeriesRow.layOut(series, shelfWidth.value) }
+    Column {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .height(VolumesHeight)
+                .then(
+                    if (row.scrolls) {
+                        Modifier
+                            .nestedScroll(KeepSidewaysScroll)
+                            .horizontalScroll(rememberScrollState())
+                    } else {
+                        Modifier
+                    },
+                )
+                .padding(horizontal = Side),
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            row.runs.forEachIndexed { i, run ->
+                if (i > 0) Spacer(Modifier.width(SeriesRow.LANGUAGE_GAP.dp))
+                VolumesArt(run, row)
+            }
+            row.note?.let { why ->
+                Text(
+                    text = why,
+                    style = ShelfType.SeriesNote,
+                    color = ShelfTheme.colors.secondary,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 16.dp, bottom = 10.dp),
+                )
+            }
+        }
+        Box(Modifier.padding(horizontal = Side)) { Plank() }
     }
 }
 

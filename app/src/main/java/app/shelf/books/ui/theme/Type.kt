@@ -34,6 +34,12 @@ object ShelfType {
     val CategoryCount = style(17, FontWeight.Normal)
     val SubCategory = style(16, FontWeight.Medium)
 
+    val SeriesName = style(17, FontWeight.Medium)
+    val SeriesCount = style(15, FontWeight.Normal)
+    val VolumeNumber = style(13, FontWeight.SemiBold, lineHeight = 13)
+    val LanguageLabel = style(14, FontWeight.Medium, lineHeight = 16)
+    val SeriesNote = style(16, FontWeight.Normal, lineHeight = 22)
+
     val Spine = style(16, FontWeight.SemiBold, lineHeight = 18)
     val SpineLong = style(14, FontWeight.SemiBold, lineHeight = 16)
     val SpineAuthor = style(12, FontWeight.Normal, lineHeight = 14)
