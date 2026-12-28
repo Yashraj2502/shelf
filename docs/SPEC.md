@@ -243,6 +243,8 @@ Spine palette when there is no cover, as background and text: `#2F4A9E` white, `
 
 **Motion:** short and quiet. Tabs slide, the marker glides, shelves open smoothly, the saved book hops once. No decoration beyond that. Respect Android's "remove animations" setting.
 
+**App icon:** three book spines sharing one picture, in `docs/design/icon/`. Build an adaptive icon: background colour `#E3B04B`, `ic_launcher_foreground.xml` as the foreground, and `ic_launcher_monochrome.xml` for themed icons. The drawings are 108 x 108 dp and fit the safe zone. `app-icon-512.png` is for the README and any store page. Replace every default Android icon, and use the same mark on the splash screen. Do this in `v0.1`.
+
 **Leave out:** trading cards, foil, carousels, reading progress, lending, statistics, e-books. We tried or discussed these and decided against them.
 
 ## Accessibility

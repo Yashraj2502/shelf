@@ -2,4 +2,5 @@
 <resources>
     <!-- Only for the moment before the first screen is drawn. The app's colours are in Color.kt. -->
     <color name="window_background">#FFFFFF</color>
+    <color name="icon_background">#E3B04B</color>
 </resources>

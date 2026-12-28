@@ -1,8 +1,10 @@
 # Shelf
 
+<img src="docs/design/icon/app-icon-512.png" width="96" alt="The app icon: three book spines that share one picture of a sun over waves.">
+
 A personal Android app that organises physical books, manga and light novels.
 
-Current version: **0.5** (early; you cannot add books to it yet)
+Current version: **0.5.1** (early; you cannot add books to it yet)
 
 <p>
   <img src="docs/screenshots/shelf-spines.png" width="260" alt="The shelf with spines. All books are dashed outlines, because none have been bought yet.">
