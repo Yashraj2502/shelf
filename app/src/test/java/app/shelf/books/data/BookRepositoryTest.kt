@@ -2,12 +2,21 @@ package app.shelf.books.data
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.shelf.books.domain.Book
+import app.shelf.books.domain.BookDraft
 import app.shelf.books.domain.Volume
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -17,6 +26,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 
 @RunWith(AndroidJUnit4::class)
 class BookRepositoryTest {
@@ -179,5 +189,47 @@ class BookRepositoryTest {
         } finally {
             opened.close()
         }
+    }
+
+    @Test
+    fun `typing a shelf in other letters joins the one I have`() = runBlocking {
+        val added = books.add(Book(title = "New", category = " novels ", subCategory = "GOTHIC"))
+        assertEquals("Novels" to "Gothic", added.category to added.subCategory)
+        val moved = books.save(added.copy(category = "HISTORY", subCategory = ""))
+        assertEquals("History", moved.category)
+        val own = books.add(Book(title = "Alone", category = "manga"))
+        assertEquals("I can still correct the only one", "Manga", books.save(own.copy(category = "Manga")).category)
+    }
+
+    @Test
+    fun `the languages of a series keep one title and one shelf`() = runBlocking {
+        val english = books.add(series.copy(category = "Manga", language = "English", why = "Art"))
+        val japanese = books.add(series.copy(title = "AKIRA", category = "Manga", language = "Japanese"))
+        val single = books.add(Book(title = "Akira", category = "Film books"))
+        time = 2_000
+        books.save(english.copy(why = "The art"))
+        assertEquals("nothing they share has changed", japanese, books.get(japanese.id))
+
+        books.save(english.copy(title = "Akira!", category = "Comics", subCategory = "Classics"))
+        val other = books.get(japanese.id)!!
+        assertEquals(listOf("Akira!", "Comics", "Classics", ""), with(other) { listOf(title, category, subCategory, why) })
+        assertEquals("its volumes are untouched", japanese.volumes, other.volumes)
+        assertEquals("a single book with that name is something else", single, books.get(single.id))
+    }
+
+    @Test
+    fun `a draft comes back after a restart, and a damaged one is ignored`() = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val file = File(context.filesDir, "test-drafts.preferences_pb")
+        val store = PreferenceDataStoreFactory.create(scope = scope) { file }
+        val draft = BookDraft.of(series.copy(id = 7, title = "ア\"\n")).copy(ownedVolumes = setOf(1, 5), rating = 3)
+        val drafts = DraftStore(store, scope)
+        assertNull(drafts.read())
+        drafts.put(draft)
+        withTimeout(5_000) { store.data.first { it.asMap().isNotEmpty() } }
+        assertEquals(draft, DraftStore(store, scope).read())
+        store.edit { it[stringPreferencesKey("book")] = "{\"bookId\": 7" }
+        assertNull(drafts.read())
+        scope.cancel()
     }
 }

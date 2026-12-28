@@ -1,6 +1,8 @@
 package app.shelf.books.ui
 
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -127,6 +129,74 @@ fun VolumesArt(run: VolumeRun, row: SeriesRow, modifier: Modifier = Modifier) {
                             )
                         }
                     }
+                }
+            },
+    )
+}
+
+/** Such as "8 of 14, missing 6". */
+@Composable
+fun Book.volumesText(): String {
+    val gaps = Volumes.gaps(ownedVolumes)
+    return listOfNotNull(
+        if (volumesOut == 0) {
+            stringResource(R.string.series_none_yet)
+        } else {
+            stringResource(R.string.series_count, ownedVolumes.size, volumesOut)
+        },
+        if (gaps.isEmpty()) null else stringResource(R.string.series_missing, Volumes.format(gaps)),
+    ).joinToString(", ")
+}
+
+/** More volumes than this are too thin for a number. */
+private const val NUMBERED_VOLUMES = 16
+
+/** Every volume that is out, across the whole width, with the shelf below. The text beside it says the same. */
+@Composable
+fun FullRun(book: Book, modifier: Modifier = Modifier) {
+    val tone = book.tone()
+    val empty = ShelfTheme.colors.field
+    val quiet = ShelfTheme.colors.secondary
+    val plank = ShelfTheme.colors.shelfLine
+    val texts = rememberTextMeasurer(cacheSize = 0)
+    val count = book.volumesOut
+    val owned = remember(book) { book.ownedVolumes.toSet() }
+    Spacer(
+        modifier
+            .fillMaxWidth()
+            .height(161.dp)
+            .drawWithCache {
+                val step = size.width / count
+                val gap = minOf(SeriesRow.VOLUME_GAP.dp.toPx(), step * 0.3f)
+                val volume = Size(step - gap, 158.dp.toPx())
+                val spine = volumeShape(volume, 2.dp.toPx())
+                val picture = RunPicture(count, volume)
+                val foot = 6.dp.toPx()
+                val numbers = if (count > NUMBERED_VOLUMES) {
+                    emptyList()
+                } else {
+                    (1..count).map { texts.fitting("$it", ShelfType.VolumeNumber, volume.width - 2.dp.toPx()) }
+                }
+                onDrawBehind {
+                    for (i in 0..<count) {
+                        val isOwned = i + 1 in owned
+                        translate(left = i * step) {
+                            clipPath(spine) { if (isOwned) picture.draw(this, i, tone) else drawRect(empty, size = volume) }
+                            numbers.getOrNull(i)?.let {
+                                drawText(
+                                    it,
+                                    color = if (isOwned) Color.White else quiet,
+                                    topLeft = Offset((volume.width - it.size.width) / 2, volume.height - foot - it.size.height),
+                                )
+                            }
+                        }
+                    }
+                    drawRoundRect(
+                        plank,
+                        topLeft = Offset(0f, volume.height),
+                        size = Size(size.width, 3.dp.toPx()),
+                        cornerRadius = CornerRadius(2.dp.toPx()),
+                    )
                 }
             },
     )

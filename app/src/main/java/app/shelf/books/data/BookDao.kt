@@ -40,11 +40,12 @@ abstract class BookDao {
         return id
     }
 
-    /** Replaces a book and its volumes together, or changes nothing at all. */
+    /** Replaces a book and its volumes, and the rows of [others] without theirs. All of it, or nothing at all. */
     @Transaction
-    open suspend fun update(book: BookEntity, volumes: List<VolumeEntity>) {
+    open suspend fun update(book: BookEntity, volumes: List<VolumeEntity>, others: List<BookEntity>) {
         check(updateBook(book) == 1) { "There is no book with id ${book.id}" }
         deleteVolumes(book.id)
         insertVolumes(volumes)
+        for (other in others) check(updateBook(other) == 1) { "There is no book with id ${other.id}" }
     }
 }

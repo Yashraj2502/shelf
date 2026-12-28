@@ -40,6 +40,22 @@ object ShelfType {
     val LanguageLabel = style(14, FontWeight.Medium, lineHeight = 16)
     val SeriesNote = style(16, FontWeight.Normal, lineHeight = 22)
 
+    val BookTitle = style(26, FontWeight.SemiBold, lineHeight = 28)
+    val PageTitle = style(28, FontWeight.SemiBold, lineHeight = 30)
+    val PageAuthor = style(16, FontWeight.Normal, lineHeight = 21)
+    val Progress = style(18, FontWeight.SemiBold)
+    val RatingWord = style(15, FontWeight.Normal)
+    val BigCoverTitle = style(18, FontWeight.SemiBold, lineHeight = 20)
+    val BigCoverAuthor = style(14, FontWeight.Medium, lineHeight = 16)
+
+    val FieldLabel = style(15, FontWeight.SemiBold)
+    val FieldText = style(16, FontWeight.Normal)
+    val LongText = style(17, FontWeight.Normal, lineHeight = 24)
+    val MainButton = style(18, FontWeight.SemiBold)
+    val StrongButton = style(16, FontWeight.SemiBold)
+    val Question = style(17, FontWeight.SemiBold)
+    val Notice = style(16, FontWeight.Normal)
+
     val Spine = style(16, FontWeight.SemiBold, lineHeight = 18)
     val SpineLong = style(14, FontWeight.SemiBold, lineHeight = 16)
     val SpineAuthor = style(12, FontWeight.Normal, lineHeight = 14)

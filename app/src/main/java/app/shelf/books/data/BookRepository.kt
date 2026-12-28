@@ -1,7 +1,10 @@
 package app.shelf.books.data
 
 import app.shelf.books.domain.Book
+import app.shelf.books.domain.joinShelf
+import app.shelf.books.domain.sameTitle
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 /**
@@ -22,13 +25,31 @@ class BookRepository(
     suspend fun add(book: Book): Book {
         require(book.id == 0L) { "This book is already stored" }
         val time = now()
-        val new = book.tidy().copy(createdAt = time, updatedAt = time)
+        val new = book.tidy().onExistingShelves(books.first()).copy(createdAt = time, updatedAt = time)
         return new.copy(id = dao.insert(new.toEntity(), new.volumeRows()))
     }
 
+    /**
+     * Stores changes to a book. The languages of a series share a title and a shelf, so a new title,
+     * category or sub-category goes to all of them. Otherwise they would no longer stand in one row.
+     */
     suspend fun save(book: Book): Book {
-        val changed = book.tidy().copy(updatedAt = now())
-        dao.update(changed.toEntity(), changed.volumeRows())
+        val time = now()
+        val all = books.first()
+        val before = all.find { it.id == book.id }
+        val languages = all.filter {
+            before != null && before.isSeries && it.isSeries && it.id != before.id && sameTitle(it.title, before.title)
+        }
+        val ids = languages.map { it.id } + book.id
+        val changed = book.tidy().onExistingShelves(all.filter { it.id !in ids }).copy(updatedAt = time)
+        val moved = languages.map {
+            it.copy(
+                title = if (changed.title != before?.title) changed.title else it.title,
+                category = if (changed.category != before?.category) changed.category else it.category,
+                subCategory = if (changed.subCategory != before?.subCategory) changed.subCategory else it.subCategory,
+            )
+        }.filter { it !in languages }.map { it.copy(updatedAt = time) }
+        dao.update(changed.toEntity(), changed.volumeRows(), others = moved.map { it.toEntity() })
         return changed
     }
 
@@ -41,6 +62,12 @@ class BookRepository(
         require(book.id != 0L) { "This book was never stored" }
         dao.insert(book.toEntity(), book.volumeRows())
     }
+
+    /** Typing "manga" joins the "Manga" I already have. */
+    private fun Book.onExistingShelves(others: List<Book>) = copy(
+        category = joinShelf(category, others.map { it.category }),
+        subCategory = joinShelf(subCategory, others.map { it.subCategory }),
+    )
 
     private fun Book.volumeRows() = volumes.map { it.toEntity(id) }
 

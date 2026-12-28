@@ -37,6 +37,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -77,6 +78,7 @@ import app.shelf.books.ui.BookCover
 import app.shelf.books.ui.BookSpine
 import app.shelf.books.ui.StripPiece
 import app.shelf.books.ui.VolumesArt
+import app.shelf.books.ui.book.Landing
 import app.shelf.books.ui.progress
 import app.shelf.books.ui.spokenSeries
 import app.shelf.books.ui.theme.ShelfTheme
@@ -91,7 +93,12 @@ private val CoverGap = 11.dp
 private fun coversPerRow(shelfWidth: Dp) = ((shelfWidth + CoverGap) / 120.dp).toInt().coerceAtLeast(3)
 
 @Composable
-fun ShelfPage(model: ShelfViewModel = viewModel(factory = ShelfViewModel.Factory)) {
+fun ShelfPage(
+    onOpen: (bookId: Long) -> Unit,
+    landing: Landing?,
+    onLanded: () -> Unit,
+    model: ShelfViewModel = viewModel(factory = ShelfViewModel.Factory),
+) {
     val state by model.state.collectAsStateWithLifecycle()
     // Reading the library takes a moment. Until then only the background shows.
     val shelf = state ?: return
@@ -99,7 +106,7 @@ fun ShelfPage(model: ShelfViewModel = viewModel(factory = ShelfViewModel.Factory
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
         model.rememberPlace(ScrollPlace(list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset))
     }
-    ShelfContent(shelf, list, model::toggle, model::toggleAll, model::toggleCovers)
+    ShelfContent(shelf, list, model::toggle, model::toggleAll, model::toggleCovers, onOpen, landing, onLanded)
 }
 
 @Composable
@@ -109,6 +116,9 @@ fun ShelfContent(
     onToggle: (key: String) -> Unit,
     onToggleAll: () -> Unit,
     onToggleCovers: () -> Unit,
+    onOpen: (bookId: Long) -> Unit = {},
+    landing: Landing? = null,
+    onLanded: () -> Unit = {},
 ) {
     val background = ShelfTheme.colors.background
     BoxWithConstraints(
@@ -120,6 +130,8 @@ fun ShelfContent(
         val items = remember(state.shelves, state.closed, state.covers, shelfWidth) {
             shelfItems(state.shelves, state.closed, if (state.covers) coversPerRow(shelfWidth) else null)
         }
+        val hop = remember { Hop() }
+        LandOnShelf(landing, onLanded, items, list, hop)
         Column {
             ShelfHeader(state, onToggleAll, onToggleCovers)
             Box {
@@ -130,7 +142,7 @@ fun ShelfContent(
                     modifier = Modifier.fillMaxSize(),
                 ) {
                     items(items, key = { it.key }, contentType = { it::class }) { item ->
-                        Box(Modifier.animateItem()) { ShelfItemView(item, shelfWidth, onToggle) }
+                        Box(Modifier.animateItem()) { ShelfItemView(item, shelfWidth, onToggle, onOpen, hop) }
                     }
                 }
                 Box(
@@ -193,7 +205,13 @@ private fun ShelfHeader(state: ShelfState, onToggleAll: () -> Unit, onToggleCove
 }
 
 @Composable
-private fun ShelfItemView(item: ShelfItem, shelfWidth: Dp, onToggle: (key: String) -> Unit) {
+private fun ShelfItemView(
+    item: ShelfItem,
+    shelfWidth: Dp,
+    onToggle: (key: String) -> Unit,
+    onOpen: (bookId: Long) -> Unit,
+    hop: Hop,
+) {
     when (item) {
         is ShelfItem.CategoryHeading -> Heading(
             name = item.category.name.ifEmpty { stringResource(R.string.shelf_unsorted) },
@@ -236,22 +254,28 @@ private fun ShelfItemView(item: ShelfItem, shelfWidth: Dp, onToggle: (key: Strin
             onClick = { onToggle(item.series.key) },
         )
 
-        is ShelfItem.Spines -> SpinesRow(item.books, shelfWidth)
+        is ShelfItem.Spines -> SpinesRow(item.books, shelfWidth, onOpen, hop)
 
-        is ShelfItem.Volumes -> VolumesRow(item.series, shelfWidth)
+        is ShelfItem.Volumes -> VolumesRow(item.series, shelfWidth, onOpen, hop)
 
         is ShelfItem.Covers -> Row(
             Modifier.padding(start = Side, end = Side, bottom = if (item.last) 6.dp else CoverGap),
             horizontalArrangement = Arrangement.spacedBy(CoverGap),
         ) {
             for (cover in item.covers) {
+                val book = when (cover) {
+                    is Cover.Single -> cover.book
+                    is Cover.Series -> cover.series.languages.first()
+                }
                 val size = Modifier
                     .weight(1f)
+                    .hopping(hop, book.id)
+                    .opens(book.id, onOpen)
                     .height(164.dp)
                 when (cover) {
-                    is Cover.Single -> BookCover(cover.book, ShelfType.CoverTitle, ShelfType.CoverAuthor, size)
+                    is Cover.Single -> BookCover(book, ShelfType.CoverTitle, ShelfType.CoverAuthor, size)
                     is Cover.Series -> BookCover(
-                        book = cover.series.languages.first(),
+                        book = book,
                         titleStyle = ShelfType.CoverTitle,
                         authorStyle = ShelfType.CoverAuthor,
                         modifier = size,
@@ -355,11 +379,17 @@ private fun Plank() {
 }
 
 @Composable
-private fun SpinesRow(books: List<Book>, shelfWidth: Dp) {
+private fun SpinesRow(books: List<Book>, shelfWidth: Dp, onOpen: (bookId: Long) -> Unit, hop: Hop) {
     val row = remember(books, shelfWidth) { SpineRow.layOut(books, shelfWidth.value) }
     Column {
         if (row.scrolls) {
+            val list = rememberLazyListState()
+            LaunchedEffect(hop.bookId) {
+                val place = row.spines.indexOfFirst { it.book.id == hop.bookId }
+                if (place >= 0 && !list.shows(place)) list.animateScrollToItem(place)
+            }
             LazyRow(
+                state = list,
                 contentPadding = PaddingValues(horizontal = Side),
                 horizontalArrangement = Arrangement.spacedBy(SpineRow.GAP.dp),
                 verticalAlignment = Alignment.Bottom,
@@ -368,17 +398,19 @@ private fun SpinesRow(books: List<Book>, shelfWidth: Dp) {
                     .height(RowHeight)
                     .nestedScroll(KeepSidewaysScroll),
             ) {
-                items(row.spines, key = { it.book.id }) { BookSpine(it) }
+                items(row.spines, key = { it.book.id }) {
+                    BookSpine(it, Modifier.hopping(hop, it.book.id).opens(it.book.id, onOpen))
+                }
             }
         } else {
-            StandingRow(row)
+            StandingRow(row, onOpen, hop)
         }
         Box(Modifier.padding(horizontal = Side)) { Plank() }
     }
 }
 
 @Composable
-private fun StandingRow(row: SpineRow) {
+private fun StandingRow(row: SpineRow, onOpen: (bookId: Long) -> Unit, hop: Hop) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -389,18 +421,19 @@ private fun StandingRow(row: SpineRow) {
         row.spines.forEachIndexed { i, spine ->
             if (i > 0) Spacer(Modifier.width(SpineRow.GAP.dp))
             val leans = row.lean > 0f && i == row.spines.lastIndex
+            val standing = Modifier.hopping(hop, spine.book.id)
             BookSpine(
                 spine,
                 if (leans) {
-                    Modifier
+                    standing
                         .padding(start = row.leanSpace.dp)
                         .graphicsLayer {
                             rotationZ = -row.lean
                             transformOrigin = TransformOrigin(0f, 1f)
                         }
                 } else {
-                    Modifier
-                },
+                    standing
+                }.opens(spine.book.id, onOpen),
             )
         }
         row.faceOut?.let { book ->
@@ -411,7 +444,10 @@ private fun StandingRow(row: SpineRow) {
                 authorStyle = ShelfType.CoverAuthor,
                 onShelf = true,
                 padding = PaddingValues(start = 10.dp, end = 5.dp, top = 12.dp, bottom = 12.dp),
-                modifier = Modifier.size(SpineRow.FACE_WIDTH.dp, SpineRow.FACE_HEIGHT.dp),
+                modifier = Modifier
+                    .hopping(hop, book.id)
+                    .opens(book.id, onOpen)
+                    .size(SpineRow.FACE_WIDTH.dp, SpineRow.FACE_HEIGHT.dp),
             )
         }
         row.note?.let { why ->
@@ -429,7 +465,7 @@ private fun StandingRow(row: SpineRow) {
 }
 
 @Composable
-private fun VolumesRow(series: SeriesShelf, shelfWidth: Dp) {
+private fun VolumesRow(series: SeriesShelf, shelfWidth: Dp, onOpen: (bookId: Long) -> Unit, hop: Hop) {
     val row = remember(series, shelfWidth) { SeriesRow.layOut(series, shelfWidth.value) }
     Column {
         Row(
@@ -450,7 +486,7 @@ private fun VolumesRow(series: SeriesShelf, shelfWidth: Dp) {
         ) {
             row.runs.forEachIndexed { i, run ->
                 if (i > 0) Spacer(Modifier.width(SeriesRow.LANGUAGE_GAP.dp))
-                VolumesArt(run, row)
+                VolumesArt(run, row, Modifier.hopping(hop, run.book.id).opens(run.book.id, onOpen))
             }
             row.note?.let { why ->
                 Text(
@@ -467,6 +503,10 @@ private fun VolumesRow(series: SeriesShelf, shelfWidth: Dp) {
         Box(Modifier.padding(horizontal = Side)) { Plank() }
     }
 }
+
+/** Opens the page of a book. The name that TalkBack reads comes from the book itself. */
+private fun Modifier.opens(bookId: Long, onOpen: (bookId: Long) -> Unit) =
+    clickable(role = Role.Button) { onOpen(bookId) }
 
 /** Keeps the rest of a sideways swipe inside the row, so that reaching its end never changes the tab. */
 private object KeepSidewaysScroll : NestedScrollConnection {

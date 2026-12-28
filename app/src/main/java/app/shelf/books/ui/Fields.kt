@@ -1,0 +1,162 @@
+package app.shelf.books.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
+import app.shelf.books.ui.theme.ShelfTheme
+import app.shelf.books.ui.theme.ShelfType
+
+val FieldShape = RoundedCornerShape(12.dp)
+
+/** A field with its name above it. A [tall] one takes several lines and grows with the text. */
+@Composable
+fun LabelledField(
+    label: String,
+    state: TextFieldState,
+    modifier: Modifier = Modifier,
+    placeholder: String = "",
+    tall: Boolean = false,
+    keyboard: KeyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        FieldLabel(label)
+        TextBox(label, state, Modifier.fillMaxWidth(), placeholder, tall, keyboard)
+    }
+}
+
+/** TalkBack reads the name with the field itself, so it skips this one. */
+@Composable
+fun FieldLabel(text: String) {
+    Text(
+        text = text,
+        style = ShelfType.FieldLabel,
+        color = ShelfTheme.colors.ink,
+        modifier = Modifier.clearAndSetSemantics {},
+    )
+}
+
+@Composable
+fun TextBox(
+    label: String,
+    state: TextFieldState,
+    modifier: Modifier = Modifier,
+    placeholder: String = "",
+    tall: Boolean = false,
+    keyboard: KeyboardOptions = KeyboardOptions.Default,
+) {
+    PlainTextField(
+        label = label,
+        state = state,
+        style = if (tall) ShelfType.LongText else ShelfType.FieldText,
+        placeholder = placeholder,
+        singleLine = !tall,
+        keyboard = keyboard,
+        modifier = modifier
+            .background(ShelfTheme.colors.field, FieldShape)
+            .heightIn(min = if (tall) 98.dp else 50.dp),
+        padding = if (tall) PaddingValues(horizontal = 14.dp, vertical = 12.dp) else PaddingValues(horizontal = 14.dp),
+        alignment = if (tall) Alignment.TopStart else Alignment.CenterStart,
+    )
+}
+
+/** Text that can be edited where it stands. A ring shows which field has the keyboard. */
+@Composable
+fun PlainTextField(
+    label: String,
+    state: TextFieldState,
+    style: TextStyle,
+    modifier: Modifier = Modifier,
+    color: Color = ShelfTheme.colors.ink,
+    placeholder: String = "",
+    singleLine: Boolean = false,
+    keyboard: KeyboardOptions = KeyboardOptions.Default,
+    padding: PaddingValues = PaddingValues(),
+    alignment: Alignment = Alignment.TopStart,
+    /** The text may wrap, but a line break inside it makes no sense. */
+    oneParagraph: Boolean = false,
+) {
+    val colors = ShelfTheme.colors
+    val touches = remember { MutableInteractionSource() }
+    val focused by touches.collectIsFocusedAsState()
+    BasicTextField(
+        state = state,
+        inputTransformation = if (oneParagraph) NoLineBreaks else null,
+        textStyle = style.copy(color = color),
+        cursorBrush = SolidColor(colors.ink),
+        lineLimits = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.Default,
+        keyboardOptions = keyboard,
+        interactionSource = touches,
+        modifier = modifier
+            .then(if (focused) Modifier.border(2.dp, colors.focus, FieldShape) else Modifier)
+            .semantics { contentDescription = label },
+        decorator = { field ->
+            Box(Modifier.padding(padding), contentAlignment = alignment) {
+                if (state.text.isEmpty()) Text(placeholder, style = style, color = colors.secondary)
+                field()
+            }
+        },
+    )
+}
+
+private val NoLineBreaks = InputTransformation {
+    for (i in 0..<length) if (charAt(i) == '\n') replace(i, i + 1, " ")
+}
+
+/** The main button of a page: 56 dp high and fully rounded. */
+@Composable
+fun MainButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    background: Color = ShelfTheme.colors.ink,
+    color: Color = ShelfTheme.colors.background,
+    icon: @Composable () -> Unit = {},
+) {
+    Row(
+        modifier
+            .clip(CircleShape)
+            .background(background)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(9.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        icon()
+        Text(text, style = ShelfType.MainButton, color = color)
+    }
+}

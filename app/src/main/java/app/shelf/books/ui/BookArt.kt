@@ -96,7 +96,7 @@ class DashedOutline(size: Size, corner: Float, openFoot: Boolean, density: Densi
     fun draw(scope: DrawScope, color: Color) = scope.drawPath(path, color, style = stroke)
 }
 
-private fun Modifier.dashedOutline(color: Color, corner: Dp, openFoot: Boolean) = drawWithCache {
+fun Modifier.dashedOutline(color: Color, corner: Dp, openFoot: Boolean) = drawWithCache {
     val outline = DashedOutline(size, corner.toPx(), openFoot, density = this)
     onDrawBehind { outline.draw(this, color) }
 }

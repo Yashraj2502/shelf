@@ -1,0 +1,312 @@
+package app.shelf.books.ui.book
+
+import android.database.sqlite.SQLiteFullException
+import android.util.Log
+import androidx.annotation.StringRes
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import app.shelf.books.R
+import app.shelf.books.ShelfApplication
+import app.shelf.books.data.BookRepository
+import app.shelf.books.data.DraftStore
+import app.shelf.books.domain.Book
+import app.shelf.books.domain.BookDraft
+import app.shelf.books.domain.ShelfOrder
+import app.shelf.books.domain.Volumes
+import app.shelf.books.domain.sameTitle
+import app.shelf.books.domain.withOwned
+import app.shelf.books.ui.Notices
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+
+enum class SaveStep { Editing, Saving, Saved }
+
+/** Where to go when I leave a page. */
+sealed interface Leave {
+    data object Close : Leave
+    data class To(val bookId: Long) : Leave
+}
+
+/** An open book or series. [book] is what is stored, [form] is what the page shows. */
+data class BookPage(
+    val book: Book,
+    val form: BookForm,
+    /** The same series in every language I have, this one included. */
+    val languages: List<Book>,
+    val step: SaveStep = SaveStep.Editing,
+    /** Set while the page asks what to do with unsaved changes. */
+    val asking: Leave? = null,
+    @param:StringRes val problem: Int? = null,
+) {
+    val draft: BookDraft get() = form.draft()
+
+    val changed: Boolean get() = draft.changes(book)
+
+    /** The book as it looks with my changes. */
+    val shown: Book get() = draft.applyTo(book)
+
+    val nextVolume: Int? get() = if (book.isSeries) Volumes.next(form.ownedVolumes, form.volumesOut) else null
+}
+
+/** A book that was just saved, for the shelf to show. */
+data class Landing(val bookId: Long, val savedAt: Long)
+
+class BookViewModel(
+    private val books: BookRepository,
+    private val drafts: DraftStore,
+    private val notices: Notices,
+    private val saved: SavedStateHandle,
+) : ViewModel() {
+    /** Null when no book is open. */
+    var page by mutableStateOf<BookPage?>(null)
+        private set
+
+    var landing by mutableStateOf<Landing?>(null)
+        private set
+
+    private var watching: Job? = null
+    private var closing: Job? = null
+    private var buying: Job? = null
+
+    /** Opens the page again that I was on when the app was closed, with my unfinished draft. */
+    private val restoring = viewModelScope.launch {
+        val draft = drafts.read()
+        val id = draft?.bookId ?: saved.get<Long>(OPEN_BOOK) ?: return@launch
+        show(id, draft)
+    }
+
+    fun open(bookId: Long) {
+        viewModelScope.launch {
+            restoring.join()
+            if (page == null) show(bookId)
+        }
+    }
+
+    private suspend fun show(bookId: Long, draft: BookDraft? = null) {
+        closing?.cancel()
+        val all = books.books.first()
+        val book = all.find { it.id == bookId } ?: return close()
+        val languages = if (book.isSeries) {
+            ShelfOrder.sort(all.filter { it.isSeries && sameTitle(it.title, book.title) })
+        } else {
+            listOf(book)
+        }
+        saved[OPEN_BOOK] = bookId
+        val form = BookForm(draft ?: BookDraft.of(book))
+        page = BookPage(book, form, languages).also(::keepDraft)
+        watching?.cancel()
+        watching = viewModelScope.launch { snapshotFlow { form.draft() }.drop(1).collect { edited() } }
+    }
+
+    private fun close() {
+        watching?.cancel()
+        closing?.cancel()
+        page = null
+        saved.remove<Long>(OPEN_BOOK)
+        drafts.put(null)
+    }
+
+    private fun keepDraft(page: BookPage) = drafts.put(page.draft.takeIf { page.changed })
+
+    /** Runs after every change of the form, by me or by the app. */
+    private fun edited() {
+        val now = page ?: return
+        keepDraft(now)
+        when (now.step) {
+            SaveStep.Editing -> page = now.copy(asking = null, problem = null)
+            // save() looks at what I typed meanwhile.
+            SaveStep.Saving -> Unit
+            SaveStep.Saved -> if (now.changed) {
+                closing?.cancel()
+                page = now.copy(step = SaveStep.Editing)
+            }
+        }
+    }
+
+    /** Back, or another language. Asks first when something is not saved. */
+    fun leave(where: Leave = Leave.Close) {
+        val now = page ?: return
+        when {
+            now.step == SaveStep.Saving -> Unit
+            now.changed -> page = now.copy(asking = where, problem = null)
+            else -> go(where)
+        }
+    }
+
+    private fun go(where: Leave) {
+        when (where) {
+            Leave.Close -> close()
+            is Leave.To -> viewModelScope.launch { show(where.bookId) }
+        }
+    }
+
+    fun discard() {
+        val where = page?.asking ?: return
+        go(where)
+    }
+
+    /** Stores the draft. The page says "Saved" only after that, and then closes by itself. */
+    fun save() {
+        val before = page ?: return
+        if (before.step != SaveStep.Editing || !before.changed) return
+        if (before.draft.title.isBlank()) {
+            page = before.copy(asking = null, problem = R.string.book_needs_title)
+            return
+        }
+        val draft = before.draft
+        page = before.copy(step = SaveStep.Saving, problem = null)
+        viewModelScope.launch {
+            val stored = attempt(R.string.book_not_saved) { books.save(draft.applyTo(before.book)) } ?: return@launch
+            landing = Landing(stored.id, stored.updatedAt)
+            val now = page ?: return@launch
+            if (now.draft != draft) {
+                // I typed on while it was saving.
+                page = now.copy(book = stored, step = SaveStep.Editing, asking = null).also(::keepDraft)
+                return@launch
+            }
+            drafts.put(null)
+            if (before.asking != null) {
+                notices.show(R.string.book_changes_saved)
+                go(before.asking)
+                return@launch
+            }
+            now.form.show(BookDraft.of(stored))
+            page = now.copy(book = stored, step = SaveStep.Saved)
+            closing = viewModelScope.launch {
+                delay(SAVED_SHOWN_FOR)
+                // It must not cancel itself in close().
+                closing = null
+                close()
+            }
+        }
+    }
+
+    /** "I bought it". Saves at once. */
+    fun bought() = buy { now ->
+        val stored = books.save(now.book.copy(owned = true))
+        rebase(stored)
+        notices.show(R.string.book_bought) {
+            change(R.string.undo_failed) {
+                val book = books.get(stored.id) ?: return@change
+                rebase(books.save(book.copy(owned = false)))
+            }
+        }
+    }
+
+    /** "I got volume 6". Saves at once. */
+    fun gotNextVolume() = buy { now ->
+        val number = now.nextVolume ?: return@buy
+        val before = now.book.volumes.find { it.number == number }
+        val volumes = now.book.volumes.withOwned(now.book.ownedVolumes.toSet() + number)
+        val stored = books.save(now.book.copy(volumes = volumes))
+        rebase(stored)
+        notices.show(R.string.series_got_volume, stored.title, number) {
+            change(R.string.undo_failed) {
+                val book = books.get(stored.id) ?: return@change
+                val others = book.volumes.filter { it.number != number }
+                rebase(books.save(book.copy(volumes = others + listOfNotNull(before)))) {
+                    ownedVolumes = ownedVolumes - number
+                }
+            }
+        }
+    }
+
+    private fun buy(action: suspend (BookPage) -> Unit) {
+        val now = page ?: return
+        if (now.changed || now.step != SaveStep.Editing || buying?.isActive == true) return
+        buying = viewModelScope.launch {
+            attempt(R.string.book_not_saved) { action(now) }
+            // The button then offers the next volume. A double tap must not buy that one too.
+            delay(DOUBLE_TAP)
+        }
+    }
+
+    /** Puts what is now stored under the open page, and leaves my unsaved changes on top of it. */
+    private fun rebase(stored: Book, adjust: BookForm.() -> Unit = {}) {
+        val now = page?.takeIf { it.book.id == stored.id } ?: return
+        if (now.changed) now.form.adjust() else now.form.show(BookDraft.of(stored))
+        page = now.copy(book = stored).also(::keepDraft)
+    }
+
+    fun remove() {
+        val now = page ?: return
+        if (now.step == SaveStep.Saving) return
+        val unsaved = now.draft.takeIf { now.changed }
+        viewModelScope.launch {
+            attempt(R.string.book_not_removed) {
+                books.remove(now.book.id)
+                close()
+                notices.show(if (now.book.isSeries) R.string.series_removed else R.string.book_removed) {
+                    change(R.string.undo_failed) {
+                        books.putBack(now.book)
+                        landing = Landing(now.book.id, now.book.updatedAt)
+                        // Unsaved changes are not lost either.
+                        if (unsaved != null && page == null) show(now.book.id, unsaved)
+                    }
+                }
+            }
+        }
+    }
+
+    fun landed() {
+        landing = null
+    }
+
+    fun linkNotOpened() = notices.show(R.string.book_link_not_opened)
+
+    /** Runs a change of the library that has no page to report to. */
+    private fun change(@StringRes failed: Int, action: suspend () -> Unit) {
+        viewModelScope.launch {
+            try {
+                action()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "The library was not changed", e)
+                notices.show(failed)
+            }
+        }
+    }
+
+    /** Null when [action] failed. The page then stays open with my text, and says what happened. */
+    private suspend fun <T : Any> attempt(@StringRes failed: Int, action: suspend () -> T): T? = try {
+        action()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.e(TAG, "The library was not changed", e)
+        page = page?.copy(
+            step = SaveStep.Editing,
+            asking = null,
+            problem = if (e is SQLiteFullException) R.string.phone_is_full else failed,
+        )
+        null
+    }
+
+    companion object {
+        private const val TAG = "Shelf"
+        private const val OPEN_BOOK = "open_book"
+        private const val SAVED_SHOWN_FOR = 700L
+        private const val DOUBLE_TAP = 500L
+
+        val Factory = viewModelFactory {
+            initializer {
+                val container = (this[APPLICATION_KEY] as ShelfApplication).container
+                BookViewModel(container.books, container.drafts, container.notices, createSavedStateHandle())
+            }
+        }
+    }
+}

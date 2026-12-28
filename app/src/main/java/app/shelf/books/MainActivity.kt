@@ -12,7 +12,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            ShelfTheme { ShelfApp() }
+            ShelfTheme { ShelfApp((application as ShelfApplication).container.notices) }
         }
     }
 }
