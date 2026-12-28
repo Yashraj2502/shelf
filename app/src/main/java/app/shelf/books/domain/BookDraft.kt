@@ -39,7 +39,12 @@ data class BookDraft(
         rating = rating,
         link = link,
         volumesOut = volumesOut,
-        volumes = if (book.isSeries) book.volumes.withOwned(ownedVolumes) else book.volumes,
+        volumes = if (book.isSeries) {
+            // A volume that turned out not to be out must go, or it would raise volumesOut again.
+            book.volumes.withOwned(ownedVolumes).filter { it.owned || it.number <= volumesOut }
+        } else {
+            book.volumes
+        },
     )
 
     companion object {

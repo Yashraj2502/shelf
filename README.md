@@ -4,7 +4,7 @@
 
 A personal Android app that organises physical books, manga and light novels.
 
-Current version: **0.6.1** (early; no search and no backup yet)
+Current version: **0.6.2** (early; no search and no backup yet)
 
 <p>
   <img src="docs/screenshots/shelf-spines.png" width="260" alt="The shelf with spines. All books are dashed outlines, because none have been bought yet.">

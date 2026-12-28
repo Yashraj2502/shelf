@@ -67,6 +67,13 @@ class BookForm(draft: BookDraft) {
         volumesOut = (volumesOut + 1).coerceAtMost(MAX_VOLUMES)
     }
 
+    /** The last volume, if I do not have it. Only that one can be taken away again. */
+    val removableVolume: Int? get() = volumesOut.takeIf { it > 0 && it !in ownedVolumes }
+
+    fun removeLastVolume() {
+        if (removableVolume != null) volumesOut -= 1
+    }
+
     /** Leaves the cursor alone when the text is already right. */
     private fun TextFieldState.show(text: String) {
         if (this.text.toString() != text) setTextAndPlaceCursorAtEnd(text)

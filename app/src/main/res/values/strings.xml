@@ -71,6 +71,7 @@
     <string name="volume_owned">have it</string>
     <string name="volume_next">missing, next to get</string>
     <string name="volume_missing">missing</string>
+    <string name="volume_not_out">Volume %1$d is not out yet</string>
     <string name="volume_new">+ new</string>
     <string name="volume_new_spoken">A new volume came out</string>
 

@@ -308,7 +308,19 @@ private fun SeriesHead(page: BookPage, actions: BookActions) {
     }
     if (page.form.volumesOut > 0) FullRun(page.shown)
     Text(page.shown.volumesText(), style = ShelfType.Progress, color = ShelfTheme.colors.ink)
-    VolumeGrid(page)
+    Column {
+        VolumeGrid(page)
+        page.form.removableVolume?.let {
+            Box(Modifier.outdent(8.dp).padding(top = 8.dp)) {
+                BarButton(
+                    text = stringResource(R.string.volume_not_out, it),
+                    style = ShelfType.TextButton,
+                    color = ShelfTheme.colors.secondary,
+                    onClick = page.form::removeLastVolume,
+                )
+            }
+        }
+    }
     if (page.shown.isOwned) Rating(page.form, words = false)
 }
 

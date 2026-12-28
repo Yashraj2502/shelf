@@ -7,6 +7,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BookDraftTest {
+    @Test
+    fun `a volume that is not out after all is taken away`() {
+        val volumes = listOf(Volume(1, owned = true), Volume(2, owned = false), Volume(3, owned = false, isbn = "978"))
+        val series = Book(id = 1, title = "Akira", isSeries = true, volumesOut = 3, volumes = volumes)
+        val saved = BookDraft.of(series).copy(volumesOut = 2).applyTo(series)
+        assertEquals(2, saved.volumesOut)
+        assertEquals(volumes.take(2), saved.volumes)
+    }
+
     private val emma = Book(
         id = 3, title = "Emma", author = "Jane Austen", category = "Novels", owned = true, why = "A friend",
         isbn = "978", coverPath = "a.jpg", pageCount = 300, createdAt = 5, updatedAt = 6,

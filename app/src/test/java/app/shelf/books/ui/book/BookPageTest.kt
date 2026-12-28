@@ -210,6 +210,27 @@ class BookPageTest {
     }
 
     @Test
+    fun `a volume added by mistake can be taken away`() {
+        val volumes = listOf(Volume(1, owned = true), Volume(2, owned = false))
+        runBlocking {
+            container.books.add(Book(title = "Akira", category = "Akira", isSeries = true, volumesOut = 2, volumes = volumes))
+        }
+        waitFor(hasContentDescription("Akira", substring = true) and hasClickAction())
+        compose.onNode(hasContentDescription("Akira", substring = true) and hasClickAction()).performClick()
+        waitForText("Volume 2 is not out yet")
+        compose.savePicture("series-not-out")
+        compose.onNodeWithContentDescription("A new volume came out").performScrollTo().performClick()
+        compose.onNodeWithText("Volume 3 is not out yet").performClick()
+        compose.onNodeWithText("Volume 2 is not out yet").performClick()
+        // Volume 1 is mine, so it stays.
+        compose.onNode(hasText("is not out yet", substring = true)).assertDoesNotExist()
+        waitForText("Save changes")
+        compose.onNodeWithText("Save changes").performClick()
+        waitForShelf()
+        assertEquals(1, stored("Akira").volumesOut)
+    }
+
+    @Test
     fun `a book needs a title`() {
         open(gallicWar)
         compose.onNode(hasContentDescription("Title") and hasSetTextAction()).performTextReplacement(" ")
