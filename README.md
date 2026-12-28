@@ -4,7 +4,7 @@
 
 A personal Android app that organises physical books, manga and light novels.
 
-Current version: **0.13** (early)
+Current version: **0.14** (early)
 
 <p>
   <img src="docs/screenshots/shelf-spines.png" width="260" alt="The shelf with spines. All books are pale with a dashed edge, because none have been bought yet.">
@@ -38,6 +38,7 @@ Current version: **0.13** (early)
 - Offers to add a book that it cannot find.
 - Three tabs, Shelf, Add and Search. Switch by swiping or with the pill at the bottom.
 - Saves everything to one backup file, where you choose, and restores it. See "Backup and restore" below.
+- Reminds you when a month has passed without a backup, if you switch that on.
 - Light and dark, following the phone until you use the switch in Settings.
 - Shows a strip of letters down the side of the shelf, to jump between categories. It is a setting, and turns itself on past 15 categories.
 - Starts with 26 books, all to buy, and fetches their covers the first time it is online.
@@ -46,7 +47,7 @@ Tried on a Pixel 7a with Android 16, except for the camera: reading a barcode wi
 
 ## Planned
 
-- A monthly reminder to save a backup
+- Polish: accessibility, large text, animation, and speed with 1,000 books
 
 The full plan is in [docs/SPEC.md](docs/SPEC.md). The pictures in `docs/design/` are the design, not the finished app.
 
@@ -78,7 +79,7 @@ One module, `app`, with everything under `app/src/main/java/app/shelf/books`:
 |---|---|
 | `data` | The database, the 26 starter books, the one class that reads and changes the library, unfinished drafts, and small settings |
 | `domain` | The rules, without any Android parts: matching titles, finding duplicates, volumes and gaps, sorting, and how books stand in a row |
-| `backup` | Writing, checking and restoring backup files |
+| `backup` | Writing, checking and restoring backup files, and the monthly reminder |
 | `lookup` | Everything that goes online: asking Open Library, and fetching and storing covers |
 | `scan` | The camera, and reading barcodes from it |
 | `ui` | The tabs, the pill, and the drawing of spines, volumes and covers |
@@ -114,6 +115,8 @@ What you share into the app is kept on the phone like anything you type, and is 
 
 The camera is on only while the scan page is open. Barcodes are read on the phone. The pictures are never stored or sent. Android asks before the camera is used the first time, and you can say no.
 
+The monthly reminder is off until you switch it on, and Android then asks whether Shelf may show notifications. Nothing is sent.
+
 Searching your own books happens on the phone and sends nothing. Reasons, opinions, ratings, links and the rest of your library are never sent. If you tap Open next to a link you saved, your browser or another app opens that link.
 
 ## Backup and restore
@@ -123,6 +126,7 @@ Open Settings on the Shelf tab.
 - **Save a backup** asks where to put the file. It is one `.zip` with every book, volume, reason, rating and link, and the covers. Settings and unfinished changes are not in it. The file is not encrypted, so anyone who has it can read it. If you choose a cloud folder, that service gets the file.
 - **Restore from a file** first checks the whole file and refuses damaged ones. Then it shows what is inside and asks. A restore replaces all books on the phone. If anything fails, nothing changes.
 - Before each restore, the app keeps a copy of the library as it was. "Go back to before the last restore" brings it back.
+- **Remind me every month** shows a notification when 30 days have passed since you switched it on or last saved a backup. Tap it to open Settings. Shelf does not start by itself with the phone, so open it once after a restart, or no reminder comes.
 
 Uninstalling the app deletes your books, so save a backup first.
 
@@ -132,6 +136,7 @@ Uninstalling the app deletes your books, so save a backup first.
 - [Coil](https://github.com/coil-kt/coil), for showing covers, Apache License 2.0
 - [Jetpack Compose, Room and AndroidX](https://developer.android.com/jetpack), Apache License 2.0
 - [CameraX](https://developer.android.com/jetpack/androidx/releases/camera), for the camera, Apache License 2.0
+- [WorkManager](https://developer.android.com/jetpack/androidx/releases/work), for the monthly reminder, Apache License 2.0
 - [zxing-cpp](https://github.com/zxing-cpp/zxing-cpp), for reading barcodes, Apache License 2.0
 - [Kotlin](https://kotlinlang.org) and [its coroutines library](https://github.com/Kotlin/kotlinx.coroutines), Apache License 2.0
 - [KSP](https://github.com/google/ksp), Apache License 2.0, used for building only

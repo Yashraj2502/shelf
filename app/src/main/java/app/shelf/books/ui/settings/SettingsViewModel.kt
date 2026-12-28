@@ -19,6 +19,7 @@ import app.shelf.books.backup.Backup
 import app.shelf.books.backup.Backups
 import app.shelf.books.backup.BadBackup
 import app.shelf.books.backup.Fault
+import app.shelf.books.backup.Reminder
 import app.shelf.books.data.BookRepository
 import app.shelf.books.data.ShelfPreferences
 import app.shelf.books.domain.arrangeShelves
@@ -49,6 +50,7 @@ class SettingsViewModel(
     private val books: BookRepository,
     private val preferences: ShelfPreferences,
     private val backups: Backups,
+    private val reminder: Reminder,
     private val notices: Notices,
     private val saved: SavedStateHandle,
 ) : ViewModel() {
@@ -63,6 +65,16 @@ class SettingsViewModel(
         private set
 
     var hasSafetyCopy by mutableStateOf(backups.hasSafetyCopy)
+        private set
+
+    /** What I chose, even if Android does not allow the message. */
+    val wantsReminder = reminder.isOn.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    var canRemind by mutableStateOf(reminder.isAllowed())
+        private set
+
+    /** I switched it on, but said no to Android's question. */
+    var reminderRefused by mutableStateOf(false)
         private set
 
     val lastBackup = preferences.lastBackup.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -82,6 +94,7 @@ class SettingsViewModel(
         isOpen = false
         saved[OPEN] = false
         problem = null
+        reminderRefused = false
         cancelRestore()
     }
 
@@ -146,6 +159,34 @@ class SettingsViewModel(
         }
     }
 
+    /** I may have changed it in Android's settings in the meantime. */
+    fun checkReminder() {
+        canRemind = reminder.isAllowed()
+        if (canRemind) reminderRefused = false
+    }
+
+    /** After Android's question, or without it when the answer is known. */
+    fun switchReminderOn() {
+        checkReminder()
+        if (canRemind) setReminder(true) else reminderRefused = true
+    }
+
+    fun switchReminderOff() = setReminder(false)
+
+    private fun setReminder(on: Boolean) {
+        problem = null
+        viewModelScope.launch {
+            try {
+                reminder.set(on)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("Shelf", "The reminder could not be changed", e)
+                problem = R.string.reminder_failed
+            }
+        }
+    }
+
     fun toggleLetters() {
         val shown = !letters.value
         viewModelScope.launch {
@@ -159,7 +200,7 @@ class SettingsViewModel(
         val Factory = viewModelFactory {
             initializer {
                 val container = (this[APPLICATION_KEY] as ShelfApplication).container
-                SettingsViewModel(container.books, container.preferences, container.backups, container.notices, createSavedStateHandle())
+                SettingsViewModel(container.books, container.preferences, container.backups, container.reminder, container.notices, createSavedStateHandle())
             }
         }
     }

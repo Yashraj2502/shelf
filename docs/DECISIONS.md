@@ -16,5 +16,7 @@ Answers I gave after the spec was written. Where they differ from `SPEC.md` or `
 | 2026-12-28 | No ML Kit, because it sends usage metrics to Google and that cannot be switched off. The screenshot reader is left out, so there is no "Read screenshots" button and Shelf takes only links and text from the share menu, not images. |
 | 2026-12-28 | Books to buy are no longer empty outlines. The shelf shows their cover, or the colour of it, faded and nearly grey. `SPEC.md` says so now. The pictures in `docs/design/` still show the old look. |
 | 2026-12-28 | No spine photos. A spine gets its colour from the cover. This replaces step `v0.11` in the build order. |
+| 2026-12-28 | Shelf may show notifications, for the monthly backup reminder only. |
+| 2026-12-29 | The reminder does without the permissions to start with the phone and to keep it awake. After a restart, it goes on once Shelf has been opened. |
 
 Note to the starter covers: the app has their cover numbers built in, so it sends only those numbers, not the titles and authors.

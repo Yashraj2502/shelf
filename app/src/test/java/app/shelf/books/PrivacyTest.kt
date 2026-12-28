@@ -14,10 +14,11 @@ class PrivacyTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
 
     @Test
-    fun `the internet and the camera are the only things the app asks for`() {
+    fun `the app asks for nothing that the README does not name`() {
         val info = context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
         val foreign = info.requestedPermissions.orEmpty().filterNot { it.startsWith(context.packageName) }
-        assertEquals(setOf("android.permission.INTERNET", "android.permission.CAMERA"), foreign.toSet() - "android.permission.REORDER_TASKS")
+        val named = setOf("INTERNET", "CAMERA", "POST_NOTIFICATIONS").map { "android.permission.$it" }
+        assertEquals(named.toSet(), foreign.toSet() - "android.permission.REORDER_TASKS")
     }
 
     @Test

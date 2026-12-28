@@ -9,7 +9,7 @@ plugins {
 
 // The one place to change the version. CLAUDE.md explains when to raise which part.
 val versionMajor = 0
-val versionMinor = 13
+val versionMinor = 14
 val versionFix = 0
 
 // Open Library asks who is calling. The address is private, so it is only in local.properties.
@@ -83,6 +83,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.room.ktx)
     implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.work.runtime)
     implementation(libs.coil.compose)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.zxing.cpp)
@@ -90,6 +91,7 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.junit)
+    testImplementation(libs.androidx.work.testing)
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(platform(libs.androidx.compose.bom))

@@ -28,6 +28,7 @@ class Backups(
     private val books: BookRepository,
     private val drafts: DraftStore,
     private val preferences: ShelfPreferences,
+    private val onSaved: suspend () -> Unit = {},
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     private val one = Mutex()
@@ -53,6 +54,7 @@ class Backups(
             throw e
         }
         preferences.setLastBackup(time)
+        onSaved()
     }
 
     /** Half a backup looks like a whole one in a list of files, so it is better gone. */

@@ -58,6 +58,13 @@ class ShelfPreferences(private val store: DataStore<Preferences>) {
         store.edit { it[LAST_BACKUP] = time }
     }
 
+    /** Whether I want to be reminded to save a backup. */
+    val reminder: Flow<Boolean> = store.data.map { it[REMINDER] ?: false }.distinctUntilChanged()
+
+    suspend fun setReminder(on: Boolean) {
+        store.edit { it[REMINDER] = on }
+    }
+
     suspend fun scrollPlace(): ScrollPlace =
         store.data.first().let { ScrollPlace(it[SCROLL_INDEX] ?: 0, it[SCROLL_OFFSET] ?: 0) }
 
@@ -81,6 +88,7 @@ class ShelfPreferences(private val store: DataStore<Preferences>) {
         val CLOSED = stringSetPreferencesKey("shelf_closed")
         val LETTERS = booleanPreferencesKey("shelf_letters")
         val LAST_BACKUP = longPreferencesKey("last_backup")
+        val REMINDER = booleanPreferencesKey("backup_reminder")
         val SCROLL_INDEX = intPreferencesKey("shelf_scroll_index")
         val SCROLL_OFFSET = intPreferencesKey("shelf_scroll_offset")
     }

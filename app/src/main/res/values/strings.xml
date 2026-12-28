@@ -175,6 +175,14 @@
     <string name="backup_too_new">That backup was made by a newer version of Shelf. Update the app first. Nothing was changed.</string>
     <string name="backup_too_big">That file is far too big for a Shelf backup. Nothing was changed.</string>
     <string name="backup_no_picker">This phone has no app for choosing files.</string>
+    <string name="reminder_switch">Remind me every month</string>
+    <string name="reminder_note">After your phone restarts, open Shelf once so that the reminder goes on.</string>
+    <string name="reminder_blocked">Android does not let Shelf show notifications, so there is no reminder.</string>
+    <string name="reminder_allow">Open Android’s settings</string>
+    <string name="reminder_failed">The reminder could not be changed. Try again.</string>
+    <string name="reminder_channel">Backup reminder</string>
+    <string name="reminder_title">Time to save a backup</string>
+    <string name="reminder_text">Your books live only on this phone.</string>
     <string name="settings_version">Shelf %1$s</string>
 
     <string name="scan_title">Scan books</string>

@@ -16,16 +16,27 @@ class MainActivity : ComponentActivity() {
     /** Text from another app that Add has not taken yet. */
     private var shared by mutableStateOf<String?>(null)
 
+    /** I tapped the reminder, and Settings is not open yet. */
+    private var toSettings by mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         // Android hands over the same text again after turning the phone, or when I reopen the app from the recent ones.
         val isRepeat = savedInstanceState != null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
-        if (!isRepeat) shared = sharedText(intent)
+        if (!isRepeat) take(intent)
         val container = (application as ShelfApplication).container
-        container.covers.start()
+        container.start()
         setContent {
-            ShelfTheme { ShelfApp(container.notices, shared, onSharedTaken = { shared = null }) }
+            ShelfTheme {
+                ShelfApp(
+                    notices = container.notices,
+                    shared = shared,
+                    onSharedTaken = { shared = null },
+                    toSettings = toSettings,
+                    onSettingsOpened = { toSettings = false },
+                )
+            }
         }
     }
 
@@ -37,11 +48,20 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        take(intent)
+    }
+
+    private fun take(intent: Intent) {
         sharedText(intent)?.let { shared = it }
+        if (intent.action == OPEN_SETTINGS) toSettings = true
     }
 
     private fun sharedText(intent: Intent): String? {
         if (intent.action != Intent.ACTION_SEND || intent.type?.startsWith("text/") != true) return null
         return intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()
+    }
+
+    companion object {
+        const val OPEN_SETTINGS = "app.shelf.books.OPEN_SETTINGS"
     }
 }

@@ -65,6 +65,9 @@ fun ShelfApp(
     /** Text from another app, for a new book. */
     shared: String? = null,
     onSharedTaken: () -> Unit = {},
+    /** I tapped the reminder to save a backup. */
+    toSettings: Boolean = false,
+    onSettingsOpened: () -> Unit = {},
     model: BookViewModel = viewModel(factory = BookViewModel.Factory),
     add: AddViewModel = viewModel(factory = AddViewModel.Factory),
     search: SearchViewModel = viewModel(factory = SearchViewModel.Factory),
@@ -91,6 +94,15 @@ fun ShelfApp(
         model.leave()
         goTo(Tab.Add)
         onSharedTaken()
+    }
+    LaunchedEffect(toSettings) {
+        if (!toSettings) return@LaunchedEffect
+        focus.clearFocus()
+        scan.close()
+        settings.open()
+        // Asks first if that page has changes, and then Settings is behind it.
+        model.leave()
+        onSettingsOpened()
     }
     // The keyboard must not stay open for a field on another tab.
     LaunchedEffect(pager.targetPage) { focus.clearFocus() }

@@ -1,6 +1,8 @@
 package app.shelf.books.ui.settings
 
+import android.app.NotificationManager
 import android.app.UiModeManager
+import android.content.Intent
 import android.net.Uri
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -13,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.work.testing.WorkManagerTestInitHelper
 import app.shelf.books.MainActivity
 import app.shelf.books.TestApplication
 import app.shelf.books.domain.Book
@@ -54,6 +57,7 @@ class SettingsPageTest {
 
     @Before
     fun openSettings() {
+        WorkManagerTestInitHelper.initializeTestWorkManager(app)
         waitForText("My books")
         compose.onNode(hasContentDescription("Settings")).performClick()
         waitForText("Dark mode")
@@ -101,6 +105,46 @@ class SettingsPageTest {
         waitForText("Replace my books")
         compose.onNodeWithText("Replace my books").performScrollTo().performClick()
         compose.waitUntil(5_000) { books().size == 27 }
+    }
+
+    @Test
+    fun `the reminder is off at first, and can be switched on and off`() {
+        val name = "Remind me every month"
+        switch(name).performScrollTo().assertIsOff().performClick()
+        compose.waitUntil(5_000) { runCatching { switch(name).assertIsOn() }.isSuccess }
+        waitForText("After your phone restarts, open Shelf once so that the reminder goes on.")
+        compose.savePicture("settings-reminder")
+        switch(name).performClick()
+        compose.waitUntil(5_000) { runCatching { switch(name).assertIsOff() }.isSuccess }
+    }
+
+    @Test
+    fun `the reminder is shown as off when Android does not allow it`() {
+        val name = "Remind me every month"
+        val blocked = "Android does not let Shelf show notifications, so there is no reminder."
+        val model = ViewModelProvider(compose.activity)[SettingsViewModel::class]
+        shadowOf(app.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(false)
+        compose.runOnUiThread { model.switchReminderOn() }
+        waitForText(blocked)
+        switch(name).assertIsOff()
+        compose.onNodeWithText("Open Android’s settings").performScrollTo()
+        compose.savePicture("settings-reminder-blocked")
+        assertEquals(false, runBlocking { app.container.preferences.reminder.first() })
+
+        shadowOf(app.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(true)
+        compose.runOnUiThread { model.checkReminder() }
+        waitForGone(blocked)
+    }
+
+    @Test
+    fun `the reminder opens Settings`() {
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        waitForGone("Dark mode")
+        compose.activityRule.scenario.onActivity {
+            it.javaClass.getDeclaredMethod("onNewIntent", Intent::class.java).apply { isAccessible = true }
+                .invoke(it, Intent(MainActivity.OPEN_SETTINGS))
+        }
+        waitForText("Dark mode")
     }
 
     @Test

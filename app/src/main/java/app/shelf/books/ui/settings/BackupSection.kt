@@ -1,10 +1,14 @@
 package app.shelf.books.ui.settings
 
+import android.Manifest
 import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.provider.Settings
 import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
+import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -28,12 +32,14 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.shelf.books.R
 import app.shelf.books.backup.Backup
 import app.shelf.books.domain.Book
 import app.shelf.books.ui.BarButton
 import app.shelf.books.ui.MainButton
+import app.shelf.books.ui.SwitchRow
 import app.shelf.books.ui.theme.FixedColors
 import app.shelf.books.ui.theme.ShelfTheme
 import app.shelf.books.ui.theme.ShelfType
@@ -93,6 +99,7 @@ fun BackupSection(model: SettingsViewModel) {
                 }
             }
         }
+        ReminderSwitch(model)
         model.problem?.let {
             Text(
                 text = stringResource(it),
@@ -100,6 +107,50 @@ fun BackupSection(model: SettingsViewModel) {
                 color = colors.error,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
             )
+        }
+    }
+}
+
+/** Shows what will really happen: it is off when Android does not let Shelf show a message. */
+@Composable
+private fun ReminderSwitch(model: SettingsViewModel) {
+    val colors = ShelfTheme.colors
+    val context = LocalContext.current
+    val wanted by model.wantsReminder.collectAsStateWithLifecycle()
+    val ask = rememberLauncherForActivityResult(RequestPermission()) { model.switchReminderOn() }
+    LifecycleResumeEffect(model) {
+        model.checkReminder()
+        onPauseOrDispose {}
+    }
+    val on = wanted && model.canRemind
+    Column {
+        SwitchRow(stringResource(R.string.reminder_switch), on) {
+            when {
+                on -> model.switchReminderOff()
+                model.canRemind -> model.switchReminderOn()
+                else -> ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+        if (on) {
+            Text(
+                text = stringResource(R.string.reminder_note),
+                style = ShelfType.FieldNote,
+                color = colors.secondary,
+                modifier = Modifier.padding(end = 70.dp),
+            )
+        }
+        if (!model.canRemind && (wanted || model.reminderRefused)) {
+            Text(
+                text = stringResource(R.string.reminder_blocked),
+                style = ShelfType.LongText,
+                color = colors.error,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+            BarButton(stringResource(R.string.reminder_allow), ShelfType.TextButton, colors.ink) {
+                context.startActivity(
+                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
+                )
+            }
         }
     }
 }
