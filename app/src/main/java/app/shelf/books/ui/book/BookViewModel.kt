@@ -194,8 +194,12 @@ class BookViewModel(
         }
     }
 
-    /** "I bought it". Saves at once. */
+    /** "I bought it". Saves at once. A gift is not for me, so it leaves the list instead. */
     fun bought() = buy { now ->
+        if (now.book.isGift) {
+            takeOff(now, R.string.book_gift_bought)
+            return@buy
+        }
         val stored = books.save(now.book.copy(owned = true))
         rebase(stored)
         notices.show(R.string.book_bought) {
@@ -244,19 +248,24 @@ class BookViewModel(
     fun remove() {
         val now = page ?: return
         if (now.step == SaveStep.Saving) return
-        val unsaved = now.draft.takeIf { now.changed }
         viewModelScope.launch {
             attempt(R.string.book_not_removed) {
-                books.remove(now.book.id)
-                close()
-                notices.show(if (now.book.isSeries) R.string.series_removed else R.string.book_removed) {
-                    change(R.string.undo_failed) {
-                        books.putBack(now.book)
-                        landing = Landing(now.book.id, now.book.updatedAt)
-                        // Unsaved changes are not lost either.
-                        if (unsaved != null && page == null) show(now.book.id, unsaved)
-                    }
-                }
+                takeOff(now, if (now.book.isSeries) R.string.series_removed else R.string.book_removed)
+            }
+        }
+    }
+
+    /** Removes the open book and closes its page. */
+    private suspend fun takeOff(now: BookPage, @StringRes notice: Int) {
+        val unsaved = now.draft.takeIf { now.changed }
+        books.remove(now.book.id)
+        close()
+        notices.show(notice) {
+            change(R.string.undo_failed) {
+                books.putBack(now.book)
+                landing = Landing(now.book.id, now.book.updatedAt)
+                // Unsaved changes are not lost either.
+                if (unsaved != null && page == null) show(now.book.id, unsaved)
             }
         }
     }

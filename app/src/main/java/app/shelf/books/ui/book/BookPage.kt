@@ -29,7 +29,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
@@ -51,7 +50,6 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
@@ -65,9 +63,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -82,8 +77,12 @@ import app.shelf.books.ui.FullRun
 import app.shelf.books.ui.LabelledField
 import app.shelf.books.ui.MainButton
 import app.shelf.books.ui.PlainTextField
+import app.shelf.books.ui.SideBySide
 import app.shelf.books.ui.TextBox
 import app.shelf.books.ui.dashedOutline
+import app.shelf.books.ui.largeText
+import app.shelf.books.ui.linkKeyboard
+import app.shelf.books.ui.nameKeyboard
 import app.shelf.books.ui.smallestText
 import app.shelf.books.ui.theme.FixedColors
 import app.shelf.books.ui.theme.ShelfTheme
@@ -103,10 +102,6 @@ class BookActions(
 
 fun BookViewModel.actions() =
     BookActions(::leave, ::discard, ::save, ::bought, ::gotNextVolume, ::remove, ::linkNotOpened)
-
-/** With large text, things that stand side by side go below each other. */
-@Composable
-private fun largeText() = LocalDensity.current.fontScale > 1.3f
 
 @Composable
 fun BookPageView(page: BookPage, actions: BookActions) {
@@ -193,14 +188,13 @@ private fun BookHead(page: BookPage) {
 /** Title and author. They look like headings, and can be edited where they stand. */
 @Composable
 private fun Names(form: BookForm, titleStyle: TextStyle) {
-    val keyboard = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done)
     Column(Modifier.outdent(6.dp), verticalArrangement = Arrangement.spacedBy((-6).dp)) {
         PlainTextField(
             label = stringResource(R.string.field_title),
             state = form.title,
             style = titleStyle,
             placeholder = stringResource(R.string.field_title),
-            keyboard = keyboard,
+            keyboard = nameKeyboard,
             oneParagraph = true,
             padding = PaddingValues(6.dp),
             modifier = Modifier.fillMaxWidth(),
@@ -211,7 +205,7 @@ private fun Names(form: BookForm, titleStyle: TextStyle) {
             style = ShelfType.PageAuthor,
             color = ShelfTheme.colors.secondary,
             placeholder = stringResource(R.string.field_author),
-            keyboard = keyboard,
+            keyboard = nameKeyboard,
             oneParagraph = true,
             padding = PaddingValues(6.dp),
             modifier = Modifier.fillMaxWidth(),
@@ -413,48 +407,37 @@ private fun Fields(page: BookPage, actions: BookActions) {
         )
     }
     LinkField(form.link, actions.linkNotOpened)
-    val names = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done)
-    val category = @Composable { modifier: Modifier ->
-        LabelledField(
-            label = stringResource(R.string.field_category),
-            state = form.category,
-            placeholder = stringResource(R.string.shelf_unsorted),
-            keyboard = names,
-            modifier = modifier,
-        )
-    }
-    val subCategory = @Composable { modifier: Modifier ->
-        LabelledField(
-            label = stringResource(R.string.field_sub_category),
-            state = form.subCategory,
-            placeholder = stringResource(R.string.field_optional),
-            keyboard = names,
-            modifier = modifier,
-        )
-    }
-    val language = @Composable { modifier: Modifier ->
-        LabelledField(
-            label = stringResource(R.string.field_language),
-            state = form.language,
-            placeholder = stringResource(R.string.field_optional),
-            keyboard = names,
-            modifier = modifier,
-        )
-    }
-    if (largeText()) {
-        category(Modifier)
-        subCategory(Modifier)
-        language(Modifier)
-    } else {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            category(Modifier.weight(1f))
-            subCategory(Modifier.weight(1f))
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            language(Modifier.weight(1f))
-            Spacer(Modifier.weight(1f))
-        }
-    }
+    SideBySide(
+        first = {
+            LabelledField(
+                label = stringResource(R.string.field_category),
+                state = form.category,
+                placeholder = stringResource(R.string.shelf_unsorted),
+                keyboard = nameKeyboard,
+                modifier = it,
+            )
+        },
+        second = {
+            LabelledField(
+                label = stringResource(R.string.field_sub_category),
+                state = form.subCategory,
+                placeholder = stringResource(R.string.field_optional),
+                keyboard = nameKeyboard,
+                modifier = it,
+            )
+        },
+    )
+    SideBySide(
+        first = {
+            LabelledField(
+                label = stringResource(R.string.field_language),
+                state = form.language,
+                placeholder = stringResource(R.string.field_optional),
+                keyboard = nameKeyboard,
+                modifier = it,
+            )
+        },
+    )
 }
 
 @Composable
@@ -468,11 +451,7 @@ private fun LinkField(link: TextFieldState, onNotOpened: () -> Unit) {
                 label = label,
                 state = link,
                 placeholder = stringResource(R.string.field_link_hint),
-                keyboard = KeyboardOptions(
-                    autoCorrectEnabled = false,
-                    keyboardType = KeyboardType.Uri,
-                    imeAction = ImeAction.Done,
-                ),
+                keyboard = linkKeyboard,
                 modifier = Modifier.weight(1f),
             )
             if (link.text.isNotBlank()) {
@@ -547,6 +526,7 @@ private fun BottomBar(page: BookPage, actions: BookActions, modifier: Modifier) 
             done -> stringResource(R.string.saved) to null
             page.changed || page.step == SaveStep.Saving -> stringResource(R.string.save_changes) to save
             next != null -> stringResource(R.string.series_i_got, next) to actions.gotNextVolume
+            page.book.isGift -> stringResource(R.string.book_i_bought_gift) to actions.bought
             !page.book.isSeries && !page.book.isOwned -> stringResource(R.string.book_i_bought) to actions.bought
             else -> stringResource(R.string.everything_saved) to null
         }

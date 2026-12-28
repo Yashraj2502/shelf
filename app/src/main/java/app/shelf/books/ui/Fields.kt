@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -29,17 +30,51 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.shelf.books.ui.theme.ShelfTheme
 import app.shelf.books.ui.theme.ShelfType
 
 val FieldShape = RoundedCornerShape(12.dp)
+
+/** For titles, people and shelves. */
+val nameKeyboard = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done)
+
+val linkKeyboard =
+    KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done)
+
+/** With large text, things that stand side by side go below each other. */
+@Composable
+fun largeText() = LocalDensity.current.fontScale > 1.3f
+
+/** Two fields in one row. Without a [second], the first keeps to its part of the row. */
+@Composable
+fun SideBySide(
+    first: @Composable (Modifier) -> Unit,
+    second: (@Composable (Modifier) -> Unit)? = null,
+    firstWeight: Float = 1f,
+) {
+    if (largeText()) {
+        Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            first(Modifier)
+            second?.invoke(Modifier)
+        }
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            first(Modifier.weight(firstWeight))
+            if (second == null) Spacer(Modifier.weight(1f)) else second(Modifier.weight(1f))
+        }
+    }
+}
 
 /** A field with its name above it. A [tall] one takes several lines and grows with the text. */
 @Composable
@@ -107,6 +142,8 @@ fun PlainTextField(
     alignment: Alignment = Alignment.TopStart,
     /** The text may wrap, but a line break inside it makes no sense. */
     oneParagraph: Boolean = false,
+    /** Drawn while the field does not have the keyboard. */
+    outline: Color = Color.Unspecified,
 ) {
     val colors = ShelfTheme.colors
     val touches = remember { MutableInteractionSource() }
@@ -120,7 +157,13 @@ fun PlainTextField(
         keyboardOptions = keyboard,
         interactionSource = touches,
         modifier = modifier
-            .then(if (focused) Modifier.border(2.dp, colors.focus, FieldShape) else Modifier)
+            .then(
+                when {
+                    focused -> Modifier.border(2.dp, colors.focus, FieldShape)
+                    outline.isSpecified -> Modifier.border(1.5.dp, outline, FieldShape)
+                    else -> Modifier
+                },
+            )
             .semantics { contentDescription = label },
         decorator = { field ->
             Box(Modifier.padding(padding), contentAlignment = alignment) {

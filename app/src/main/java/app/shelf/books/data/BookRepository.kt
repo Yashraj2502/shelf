@@ -86,7 +86,9 @@ class BookRepository(
             why = why.trim(),
             opinion = opinion.trim(),
             link = link.trim(),
-            owned = owned && !isSeries,
+            // A gift is a copy to give away, so it is never mine.
+            owned = owned && !isSeries && !isGift,
+            isGift = isGift && !isSeries,
             isbn = isbn?.trim()?.takeIf { it.isNotEmpty() && !isSeries },
             // I cannot own a volume that is not out.
             volumesOut = if (isSeries) maxOf(volumesOut, volumes.maxOfOrNull { it.number } ?: 0) else 0,

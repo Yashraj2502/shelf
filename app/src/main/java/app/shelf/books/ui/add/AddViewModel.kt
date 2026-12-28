@@ -1,0 +1,167 @@
+package app.shelf.books.ui.add
+
+import android.database.sqlite.SQLiteFullException
+import android.util.Log
+import androidx.annotation.StringRes
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import app.shelf.books.R
+import app.shelf.books.ShelfApplication
+import app.shelf.books.data.BookRepository
+import app.shelf.books.data.DraftStore
+import app.shelf.books.data.ShelfPreferences
+import app.shelf.books.domain.Book
+import app.shelf.books.domain.Match
+import app.shelf.books.domain.NewBook
+import app.shelf.books.domain.NewBookCheck
+import app.shelf.books.domain.check
+import app.shelf.books.domain.isUnsorted
+import app.shelf.books.domain.markOwned
+import app.shelf.books.domain.shelvesOf
+import app.shelf.books.domain.toBook
+import app.shelf.books.ui.Notices
+import app.shelf.books.ui.book.Landing
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.IOException
+
+class AddViewModel(
+    private val books: BookRepository,
+    private val drafts: DraftStore,
+    private val preferences: ShelfPreferences,
+    private val notices: Notices,
+) : ViewModel() {
+    val form = AddForm()
+
+    /** What my library says about the form. It follows a moment after each letter. */
+    var check by mutableStateOf(NewBookCheck())
+        private set
+
+    var saving by mutableStateOf(false)
+        private set
+
+    @get:StringRes
+    var problem by mutableStateOf<Int?>(null)
+        private set
+
+    /** The book that was just saved, for the shelf to show. */
+    var added by mutableStateOf<Landing?>(null)
+        private set
+
+    init {
+        viewModelScope.launch {
+            drafts.readNew()?.let(::giveBack)
+            combine(snapshotFlow { form.draft() }, books.books, ::Pair).collectLatest { (draft, library) ->
+                drafts.putNew(draft.takeUnless { it.isEmpty })
+                problem = null
+                val now = withContext(Dispatchers.Default) { draft.check(library) }
+                check = now
+                form.fill(now.filled)
+            }
+        }
+    }
+
+    /** Stores the book. The form is cleared only after that. */
+    fun save() {
+        if (saving) return
+        saving = true
+        problem = null
+        val draft = form.draft()
+        viewModelScope.launch {
+            try {
+                // The check on screen may be a letter behind.
+                val now = draft.check(books.books.first())
+                check = now
+                if (now.canSave) store(draft, now)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "The book was not added", e)
+                problem = if (e is SQLiteFullException) R.string.phone_is_full else R.string.add_not_saved
+            } finally {
+                saving = false
+            }
+        }
+    }
+
+    private suspend fun store(draft: NewBook, now: NewBookCheck) {
+        val listed = (now.match as? Match.ToBuy)?.book?.takeUnless { now.isGift }
+        val stored = if (listed != null) books.save(draft.markOwned(listed)) else books.add(draft.toBook(now))
+        val undo = {
+            undo {
+                if (listed != null) books.save(listed) else books.remove(stored.id)
+                giveBack(draft)
+            }
+        }
+        when {
+            listed != null -> notices.show(R.string.add_yours_now, stored.title, undo = undo)
+            now.newShelf != null -> notices.show(R.string.add_saved_new_shelf, stored.category, undo = undo)
+            isUnsorted(stored.category) -> notices.show(R.string.add_saved_unsorted, undo = undo)
+            else -> notices.show(R.string.add_saved_to, stored.category, undo = undo)
+        }
+        form.show(NewBook())
+        openShelvesOf(stored)
+        added = Landing(stored.id, stored.updatedAt)
+    }
+
+    private suspend fun openShelvesOf(book: Book) {
+        try {
+            preferences.changeClosed { it - shelvesOf(book) }
+        } catch (e: IOException) {
+            // The book is stored. It only stands on a closed shelf.
+            Log.w(TAG, "The shelf could not be opened", e)
+        }
+    }
+
+    /** Empties the form. What I typed can be brought back for a moment. */
+    fun cancel() {
+        val typed = form.draft()
+        form.show(NewBook())
+        notices.show(R.string.add_cleared) { giveBack(typed) }
+    }
+
+    /** Never overwrites something I have started typing since. */
+    private fun giveBack(draft: NewBook) {
+        if (form.draft().isEmpty) form.show(draft)
+    }
+
+    private fun undo(action: suspend () -> Unit) {
+        viewModelScope.launch {
+            try {
+                action()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "The book was not taken back", e)
+                notices.show(R.string.undo_failed)
+            }
+        }
+    }
+
+    fun landed() {
+        added = null
+    }
+
+    companion object {
+        private const val TAG = "Shelf"
+
+        val Factory = viewModelFactory {
+            initializer {
+                val container = (this[APPLICATION_KEY] as ShelfApplication).container
+                AddViewModel(container.books, container.drafts, container.preferences, container.notices)
+            }
+        }
+    }
+}

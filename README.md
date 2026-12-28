@@ -4,25 +4,29 @@
 
 A personal Android app that organises physical books, manga and light novels.
 
-Current version: **0.5.1** (early; you cannot add books to it yet)
+Current version: **0.6** (early; no search and no backup yet)
 
 <p>
   <img src="docs/screenshots/shelf-spines.png" width="260" alt="The shelf with spines. All books are dashed outlines, because none have been bought yet.">
   <img src="docs/screenshots/shelf-covers.png" width="260" alt="The same shelf as a grid of covers.">
   <img src="docs/screenshots/book-page.png" width="260" alt="The page of a book to buy, with fields for the reason, a link and its shelf, and the button I bought it.">
+  <img src="docs/screenshots/add-series.png" width="260" alt="Adding a series by hand, with the volumes I have written as 1-5,7.">
 </p>
 
 ## What it does today
 
 - Shows the books on shelves by category and sub-category, A to Z, as spines or as covers. A dashed outline is a book to buy.
 - Turns one book to show its cover, with the reason for wanting it, when a shelf has room.
-- Can draw a series as a row of numbered volumes, with a dashed outline where one is missing and for the next one to buy. Two languages share a row. You cannot add a series yet, so this has only been tried in tests on the computer.
+- Adds a book by hand. Only a title is needed. The reason, a link, the author, the shelf and the language are optional. What you typed is still there after the app is closed.
+- Adds a series with the volumes you have, written like `1-5, 7`.
+- Warns as soon as you type a title you already own, collect or want to buy. A second copy can be saved as a gift, which leaves the list when bought.
+- Draws a series as a row of numbered volumes, with a dashed outline where one is missing and for the next one to buy. Two languages share a row.
 - Opens a page for each book, to change its title, author, reason, opinion, rating, link and shelf. Nothing is stored until you press Save, and an unfinished change is still there after the app is closed.
 - Marks a book as bought with one tap, and removes a book. Both can be undone for a few seconds.
-- Has a page for a series, with a grid of volumes to tick. Like the series on the shelf, only tried in tests so far.
+- Has a page for a series, with a grid of volumes to tick.
 - Closes and opens shelves, one by one or all together.
 - Remembers the view, the closed shelves and the place in the list, also after a restart.
-- Three tabs, Shelf, Add and Search. Switch by swiping or with the pill at the bottom. Add and Search are still empty.
+- Three tabs, Shelf, Add and Search. Switch by swiping or with the pill at the bottom. Search is still empty.
 - Light and dark, following the phone.
 - Starts with 26 books, all to buy.
 
@@ -30,7 +34,6 @@ Tried on a Pixel 7a with Android 16.
 
 ## Planned
 
-- Adding a book or a series by hand, with the reason I wanted it
 - Search that answers "do I have volume 6?"
 - Looking up details and covers online
 - Scanning barcodes, reading screenshots, and sharing links into the app
@@ -64,10 +67,11 @@ One module, `app`, with everything under `app/src/main/java/app/shelf/books`:
 
 | Package | What is in it |
 |---|---|
-| `data` | The database, the 26 starter books, the one class that reads and changes the library, the unfinished draft, and small settings |
-| `domain` | The rules, without any Android parts: matching titles, volumes and gaps, sorting, and how books stand in a row |
+| `data` | The database, the 26 starter books, the one class that reads and changes the library, unfinished drafts, and small settings |
+| `domain` | The rules, without any Android parts: matching titles, finding duplicates, volumes and gaps, sorting, and how books stand in a row |
 | `ui` | The tabs, the pill, and the drawing of spines, volumes and covers |
 | `ui.shelf` | The Shelf tab |
+| `ui.add` | The Add tab |
 | `ui.book` | The page of a book or series, and saving it |
 | `ui.theme` | Colours, font and text sizes |
 

@@ -11,6 +11,8 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
 import app.shelf.books.domain.BookDraft
+import app.shelf.books.domain.Filled
+import app.shelf.books.domain.NewBook
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
@@ -20,7 +22,7 @@ import org.json.JSONException
 import org.json.JSONObject
 import java.io.IOException
 
-/** Keeps the unfinished draft of a book page, so that it survives the app being closed. */
+/** Keeps what I typed on a book page and on Add but did not save, so that it survives the app being closed. */
 class DraftStore(private val store: DataStore<Preferences>, scope: CoroutineScope) {
     constructor(context: Context, scope: CoroutineScope) : this(
         PreferenceDataStoreFactory.create(
@@ -30,37 +32,57 @@ class DraftStore(private val store: DataStore<Preferences>, scope: CoroutineScop
         scope,
     )
 
-    // While I type, only the newest text is worth writing.
-    private val newest = Channel<BookDraft?>(Channel.CONFLATED)
+    private val book = Slot("book", BookDraft::toJson, ::bookDraftFromJson, scope)
+    private val newBook = Slot("new_book", NewBook::toJson, ::newBookFromJson, scope)
 
-    init {
-        scope.launch {
-            for (draft in newest) {
-                try {
-                    store.edit { if (draft == null) it.remove(BOOK) else it[BOOK] = draft.toJson() }
-                } catch (e: IOException) {
-                    // The text is still on the screen, and the next letter tries again.
-                    Log.w("Shelf", "The draft could not be stored", e)
+    /** The changes on an open page, or null when there are none. */
+    suspend fun read(): BookDraft? = book.read()
+
+    /** Stores [draft] in the background. Null means that there is nothing unfinished. */
+    fun put(draft: BookDraft?) = book.put(draft)
+
+    /** What I typed on Add, or null when that is empty. */
+    suspend fun readNew(): NewBook? = newBook.read()
+
+    fun putNew(draft: NewBook?) = newBook.put(draft)
+
+    private inner class Slot<T : Any>(
+        name: String,
+        private val write: (T) -> String,
+        private val read: (String) -> T,
+        scope: CoroutineScope,
+    ) {
+        private val key = stringPreferencesKey(name)
+
+        // While I type, only the newest text is worth writing.
+        private val newest = Channel<T?>(Channel.CONFLATED)
+
+        init {
+            scope.launch {
+                for (draft in newest) {
+                    try {
+                        store.edit { if (draft == null) it.remove(key) else it[key] = write(draft) }
+                    } catch (e: IOException) {
+                        // The text is still on the screen, and the next letter tries again.
+                        Log.w("Shelf", "The draft could not be stored", e)
+                    }
                 }
             }
         }
-    }
 
-    /** Null when there is no draft. */
-    suspend fun read(): BookDraft? = try {
-        store.data.first()[BOOK]?.let(::draftFromJson)
-    } catch (e: IOException) {
-        Log.w("Shelf", "The draft could not be read", e)
-        null
-    }
+        suspend fun read(): T? = try {
+            store.data.first()[key]?.let(read)
+        } catch (e: IOException) {
+            Log.w("Shelf", "The draft could not be read", e)
+            null
+        } catch (e: JSONException) {
+            Log.w("Shelf", "The draft could not be understood", e)
+            null
+        }
 
-    /** Stores [draft] in the background. Null means that there is nothing unfinished. */
-    fun put(draft: BookDraft?) {
-        newest.trySend(draft)
-    }
-
-    private companion object {
-        val BOOK = stringPreferencesKey("book")
+        fun put(draft: T?) {
+            newest.trySend(draft)
+        }
     }
 }
 
@@ -79,25 +101,57 @@ private fun BookDraft.toJson(): String = JSONObject()
     .put("ownedVolumes", JSONArray(ownedVolumes.sorted()))
     .toString()
 
-private fun draftFromJson(text: String): BookDraft? = try {
-    with(JSONObject(text)) {
-        val volumes = getJSONArray("ownedVolumes")
-        BookDraft(
-            bookId = getLong("bookId"),
-            title = getString("title"),
-            author = getString("author"),
-            category = getString("category"),
-            subCategory = getString("subCategory"),
-            language = getString("language"),
-            why = getString("why"),
-            opinion = getString("opinion"),
-            rating = getInt("rating"),
-            link = getString("link"),
-            volumesOut = getInt("volumesOut"),
-            ownedVolumes = (0..<volumes.length()).map(volumes::getInt).toSet(),
-        )
-    }
-} catch (e: JSONException) {
-    Log.w("Shelf", "The draft could not be understood", e)
-    null
+private fun bookDraftFromJson(text: String): BookDraft = with(JSONObject(text)) {
+    val volumes = getJSONArray("ownedVolumes")
+    BookDraft(
+        bookId = getLong("bookId"),
+        title = getString("title"),
+        author = getString("author"),
+        category = getString("category"),
+        subCategory = getString("subCategory"),
+        language = getString("language"),
+        why = getString("why"),
+        opinion = getString("opinion"),
+        rating = getInt("rating"),
+        link = getString("link"),
+        volumesOut = getInt("volumesOut"),
+        ownedVolumes = (0..<volumes.length()).map(volumes::getInt).toSet(),
+    )
+}
+
+private fun NewBook.toJson(): String = JSONObject()
+    .put("title", title)
+    .put("author", author)
+    // Leaves the key out when I have not touched the switch.
+    .putOpt("series", series)
+    .put("owned", owned)
+    .put("gift", gift)
+    .put("volumesOwned", volumesOwned)
+    .put("volumesOut", volumesOut)
+    .put("why", why)
+    .put("link", link)
+    .put("category", category)
+    .put("subCategory", subCategory)
+    .put("language", language)
+    .put("filledAuthor", filled.author)
+    .put("filledCategory", filled.category)
+    .put("filledSubCategory", filled.subCategory)
+    .toString()
+
+private fun newBookFromJson(text: String): NewBook = with(JSONObject(text)) {
+    NewBook(
+        title = getString("title"),
+        author = getString("author"),
+        series = if (has("series")) getBoolean("series") else null,
+        owned = getBoolean("owned"),
+        gift = getBoolean("gift"),
+        volumesOwned = getString("volumesOwned"),
+        volumesOut = getString("volumesOut"),
+        why = getString("why"),
+        link = getString("link"),
+        category = getString("category"),
+        subCategory = getString("subCategory"),
+        language = getString("language"),
+        filled = Filled(getString("filledAuthor"), getString("filledCategory"), getString("filledSubCategory")),
+    )
 }

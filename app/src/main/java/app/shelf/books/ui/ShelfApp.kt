@@ -1,7 +1,9 @@
 package app.shelf.books.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
@@ -13,9 +15,11 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -31,6 +35,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
@@ -38,6 +43,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.shelf.books.R
+import app.shelf.books.ui.add.AddPage
+import app.shelf.books.ui.add.AddViewModel
 import app.shelf.books.ui.book.BookPageView
 import app.shelf.books.ui.book.BookViewModel
 import app.shelf.books.ui.book.actions
@@ -49,10 +56,29 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ShelfApp(notices: Notices, model: BookViewModel = viewModel(factory = BookViewModel.Factory)) {
+fun ShelfApp(
+    notices: Notices,
+    model: BookViewModel = viewModel(factory = BookViewModel.Factory),
+    add: AddViewModel = viewModel(factory = AddViewModel.Factory),
+) {
     val pager = rememberPagerState { Tab.entries.size }
     val scope = rememberCoroutineScope()
+    val focus = LocalFocusManager.current
+    val goTo = { tab: Tab ->
+        focus.clearFocus()
+        scope.launch { pager.animateScrollToPage(tab.ordinal) }
+        Unit
+    }
+    // The pill and swiping are off, so that I do not leave a half written book by accident.
+    val writing = add.form.hasTitle && pager.targetPage == Tab.Add.ordinal
+    LaunchedEffect(add.added) { if (add.added != null) goTo(Tab.Shelf) }
+    // The keyboard must not stay open for a field on another tab.
+    LaunchedEffect(pager.targetPage) { focus.clearFocus() }
+    // Goes back to the shelf. What I typed stays on Add. While the keyboard is open, back only closes that:
+    // Android asks the newest handler first, and this one would be newer than the keyboard's.
+    BackHandler(enabled = writing && !WindowInsets.isImeVisible) { goTo(Tab.Shelf) }
 
     Box(
         Modifier
@@ -65,23 +91,52 @@ fun ShelfApp(notices: Notices, model: BookViewModel = viewModel(factory = BookVi
             state = pager,
             beyondViewportPageCount = Tab.entries.size - 1,
             key = { Tab.entries[it] },
+            userScrollEnabled = !writing,
             modifier = Modifier.behind(page != null),
         ) { page ->
             when (Tab.entries[page]) {
-                Tab.Shelf -> ShelfPage(onOpen = model::open, landing = model.landing, onLanded = model::landed)
-                Tab.Add -> TabPage(stringResource(R.string.add_title))
+                Tab.Shelf -> ShelfPage(
+                    onOpen = model::open,
+                    // A new book hops once its shelf has slid in.
+                    landing = model.landing ?: add.added.takeIf { pager.settledPage == Tab.Shelf.ordinal },
+                    onLanded = {
+                        model.landed()
+                        add.landed()
+                    },
+                )
+                Tab.Add -> AddPage(
+                    model = add,
+                    onOpen = {
+                        focus.clearFocus()
+                        model.open(it)
+                    },
+                    onSave = {
+                        focus.clearFocus()
+                        add.save()
+                    },
+                    onCancel = {
+                        add.cancel()
+                        goTo(Tab.Shelf)
+                    },
+                )
                 Tab.Search -> TabPage(stringResource(R.string.search_title))
             }
         }
-        TabPill(
-            // Follows the finger during a swipe, not only the final page.
-            position = { pager.currentPage + pager.currentPageOffsetFraction },
-            selected = Tab.entries[pager.targetPage],
-            onSelect = { tab -> scope.launch { pager.animateScrollToPage(tab.ordinal) } },
+        AnimatedVisibility(
+            visible = !writing,
+            enter = fadeIn(),
+            exit = fadeOut(),
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .behind(page != null),
-        )
+        ) {
+            TabPill(
+                // Follows the finger during a swipe, not only the final page.
+                position = { pager.currentPage + pager.currentPageOffsetFraction },
+                selected = Tab.entries[pager.targetPage],
+                onSelect = goTo,
+            )
+        }
         OpenPage(model)
         NoticeBar(
             notices,

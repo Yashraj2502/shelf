@@ -50,6 +50,8 @@
     <string name="field_optional">Optional</string>
 
     <string name="book_i_bought">I bought it</string>
+    <string name="book_i_bought_gift">I bought the gift</string>
+    <string name="book_gift_bought">Gift bought, off your list</string>
     <string name="book_bought">It’s yours now</string>
     <string name="book_removed">Book removed</string>
     <string name="book_changes_saved">Changes saved</string>
@@ -84,5 +86,38 @@
     </string-array>
 
     <string name="add_title">Add a book</string>
+    <string name="add_cancel">Cancel</string>
+    <string name="add_title_hint">The only thing a book needs</string>
+    <string name="add_series">Series with volumes</string>
+    <string name="add_have_it">I already have it</string>
+    <string name="add_volumes">Volumes I have</string>
+    <string name="add_volumes_hint">1-5, 7</string>
+    <string name="add_volumes_mistake">Write volumes as numbers, like 1-5, 7. Leave it empty if you have none yet.</string>
+    <string name="add_out">Out so far</string>
+    <string name="add_out_hint">12</string>
+    <string name="add_out_mistake">Write one number, like 12.</string>
+    <string name="add_why">Why this book?</string>
+    <string name="add_why_hint">Optional, but future you will thank you</string>
+    <string name="add_language_hint">Only if you own it in more than one</string>
+    <string name="add_new_shelf">This starts a new shelf</string>
+    <string name="add_joins">It joins the series you have in %1$s</string>
+    <string name="add_shelf_path">%1$s, %2$s</string>
+    <string name="add_owned">You already own this</string>
+    <string name="add_to_buy">You already saved this to buy</string>
+    <string name="add_marks_owned">Saving marks it as yours.</string>
+    <string name="add_collected">You already collect this</string>
+    <string name="add_collected_in">You already collect this in %1$s</string>
+    <string name="add_other_language">In another language? Fill in Language below.</string>
+    <string name="add_open_series">Open the series</string>
+    <string name="add_gift">It’s a gift for someone</string>
+    <string name="add_is_gift">Saving as a gift</string>
+    <string name="add_save_book">Save book</string>
+    <string name="add_save_series">Save series</string>
+    <string name="add_saved_to">Saved to %1$s</string>
+    <string name="add_saved_unsorted">Saved to Unsorted</string>
+    <string name="add_saved_new_shelf">New shelf: %1$s</string>
+    <string name="add_yours_now">%1$s is yours now</string>
+    <string name="add_cleared">What you typed was cleared</string>
+    <string name="add_not_saved">That could not be saved. What you typed is still here, so you can try again.</string>
     <string name="search_title">Do I have it?</string>
 </resources>

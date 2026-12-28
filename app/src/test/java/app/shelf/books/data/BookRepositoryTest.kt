@@ -9,6 +9,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.shelf.books.domain.Book
 import app.shelf.books.domain.BookDraft
+import app.shelf.books.domain.Filled
+import app.shelf.books.domain.NewBook
 import app.shelf.books.domain.Volume
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -88,7 +90,7 @@ class BookRepositoryTest {
     fun `a book comes back from storage as it went in`() = runBlocking {
         val single = Book(
             title = "ノルウェイの森", author = "村上春樹", category = "Novels", subCategory = "Modern", language = "Japanese",
-            owned = true, isGift = true, why = "A reel", opinion = "Good", rating = 4, link = "https://example.com/r",
+            owned = true, why = "A reel", opinion = "Good", rating = 4, link = "https://example.com/r",
             isbn = "9784062748681", coverPath = "covers/1", spinePath = "spines/1", spineColor = -1,
             spineTextColor = 5, pageCount = 300,
         )
@@ -192,6 +194,16 @@ class BookRepositoryTest {
     }
 
     @Test
+    fun `a gift comes back as a gift, and is never mine`() = runBlocking {
+        val gift = books.add(Book(title = "Emma", isGift = true, owned = true))
+        reopen()
+        assertEquals(gift, books.get(gift.id))
+        assertTrue(gift.isGift)
+        assertFalse(gift.isOwned)
+        assertFalse("a series cannot be a gift", books.add(series.copy(isGift = true)).isGift)
+    }
+
+    @Test
     fun `typing a shelf in other letters joins the one I have`() = runBlocking {
         val added = books.add(Book(title = "New", category = " novels ", subCategory = "GOTHIC"))
         assertEquals("Novels" to "Gothic", added.category to added.subCategory)
@@ -228,6 +240,16 @@ class BookRepositoryTest {
         drafts.put(draft)
         withTimeout(5_000) { store.data.first { it.asMap().isNotEmpty() } }
         assertEquals(draft, DraftStore(store, scope).read())
+
+        val new = NewBook("ア\"\n", "A", false, true, true, "1-", "x", "W", "L", "C", "S", "J", Filled("a", "c", "s"))
+        for (typed in listOf(new, new.copy(series = null), NewBook(why = "Only this"))) {
+            drafts.putNew(typed)
+            withTimeout(5_000) { store.data.first { drafts.readNew() == typed } }
+        }
+        assertEquals("the other draft is untouched", draft, drafts.read())
+        store.edit { it[stringPreferencesKey("new_book")] = "[]" }
+        assertNull(drafts.readNew())
+
         store.edit { it[stringPreferencesKey("book")] = "{\"bookId\": 7" }
         assertNull(drafts.read())
         scope.cancel()

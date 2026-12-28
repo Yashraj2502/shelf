@@ -28,10 +28,25 @@ private fun countTitles(books: List<Book>): Int {
     return singles.size + series.distinctBy { matchKey(it.title) }.size
 }
 
+private const val UNSORTED = "unsorted"
+private const val OTHER = "other"
+
+/** A shelf typed as [last] is the same as no shelf. */
+private fun groupKey(name: String, last: String): String = shelfKey(name).let { if (it == last) "" else it }
+
+fun isUnsorted(category: String): Boolean = groupKey(category, UNSORTED).isEmpty()
+
+/** The keys of every shelf that has to be open for [book] to be seen. */
+fun shelvesOf(book: Book): Set<String> {
+    val category = groupKey(book.category, UNSORTED)
+    val sub = "$category\n${groupKey(book.subCategory, OTHER)}"
+    return setOfNotNull(category, sub, "$sub\n${matchKey(book.title)}".takeIf { book.isSeries })
+}
+
 /** Sorts the whole library into categories and sub-categories, as they stand on the shelf. */
 fun arrangeShelves(books: List<Book>): List<ShelfCategory> =
-    group(ShelfOrder.sort(books), last = "unsorted") { it.category }.map { category ->
-        val subs = group(category.books, last = "other") { it.subCategory }
+    group(ShelfOrder.sort(books), last = UNSORTED) { it.category }.map { category ->
+        val subs = group(category.books, last = OTHER) { it.subCategory }
         val usesSubs = subs.any { it.name.isNotEmpty() }
         ShelfCategory(
             key = category.key,
@@ -43,10 +58,10 @@ fun arrangeShelves(books: List<Book>): List<ShelfCategory> =
 
 private data class Group(val key: String, val name: String, val books: List<Book>)
 
-/** Groups without regard to case. A shelf typed as [last] joins the books that have none. */
+/** Groups without regard to case. */
 private fun group(books: List<Book>, last: String, shelf: (Book) -> String): List<Group> {
     val groups = books
-        .groupBy { book -> shelfKey(shelf(book)).let { if (it == last) "" else it } }
+        .groupBy { groupKey(shelf(it), last) }
         .map { (key, inGroup) -> Group(key, if (key.isEmpty()) "" else shelf(inGroup.first()).trim(), inGroup) }
         .associateBy { it.name }
     return ShelfOrder.sortShelves(groups.keys).map { groups.getValue(it) }
