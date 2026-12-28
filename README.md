@@ -2,7 +2,7 @@
 
 A personal Android app that organises physical books, manga and light novels.
 
-Current version: **0.0.1** (the starting point; there is no app to use yet)
+Current version: **0.0.2** (the starting point; there is no app to use yet)
 
 ## What it does today
 
@@ -28,7 +28,7 @@ You need:
 
 - Android Studio 2026.2.3
 - JDK 25 (the one inside Android Studio works)
-- Android SDK Platform 37
+- Android SDK Platform 37.2 (the build downloads it if the SDK licences are accepted)
 - For installing: a phone with Android 16 or later
 
 To build it from a terminal on a Mac:
@@ -58,6 +58,7 @@ Not built yet.
 - [Jetpack Compose and AndroidX](https://developer.android.com/jetpack), Apache License 2.0
 - [Kotlin](https://kotlinlang.org), Apache License 2.0
 - [JUnit 4](https://junit.org/junit4/), Eclipse Public License 1.0, used for tests only
+- [Robolectric](https://robolectric.org), MIT License, used for tests only
 
 ## Licence
 
