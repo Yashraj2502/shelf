@@ -4,7 +4,7 @@
 
 A personal Android app that organises physical books, manga and light novels.
 
-Current version: **0.12** (early; no backup yet)
+Current version: **0.13** (early)
 
 <p>
   <img src="docs/screenshots/shelf-spines.png" width="260" alt="The shelf with spines. All books are pale with a dashed edge, because none have been bought yet.">
@@ -37,6 +37,7 @@ Current version: **0.12** (early; no backup yet)
 - Answers questions such as "lantern 6": whether you have that volume, and in which language. If not, one tap marks it as bought, and it can be undone.
 - Offers to add a book that it cannot find.
 - Three tabs, Shelf, Add and Search. Switch by swiping or with the pill at the bottom.
+- Saves everything to one backup file, where you choose, and restores it. See "Backup and restore" below.
 - Light and dark, following the phone until you use the switch in Settings.
 - Shows a strip of letters down the side of the shelf, to jump between categories. It is a setting, and turns itself on past 15 categories.
 - Starts with 26 books, all to buy, and fetches their covers the first time it is online.
@@ -45,7 +46,7 @@ Tried on a Pixel 7a with Android 16, except for the camera: reading a barcode wi
 
 ## Planned
 
-- Backup and restore
+- A monthly reminder to save a backup
 
 The full plan is in [docs/SPEC.md](docs/SPEC.md). The pictures in `docs/design/` are the design, not the finished app.
 
@@ -77,6 +78,7 @@ One module, `app`, with everything under `app/src/main/java/app/shelf/books`:
 |---|---|
 | `data` | The database, the 26 starter books, the one class that reads and changes the library, unfinished drafts, and small settings |
 | `domain` | The rules, without any Android parts: matching titles, finding duplicates, volumes and gaps, sorting, and how books stand in a row |
+| `backup` | Writing, checking and restoring backup files |
 | `lookup` | Everything that goes online: asking Open Library, and fetching and storing covers |
 | `scan` | The camera, and reading barcodes from it |
 | `ui` | The tabs, the pill, and the drawing of spines, volumes and covers |
@@ -116,7 +118,13 @@ Searching your own books happens on the phone and sends nothing. Reasons, opinio
 
 ## Backup and restore
 
-Not built yet.
+Open Settings on the Shelf tab.
+
+- **Save a backup** asks where to put the file. It is one `.zip` with every book, volume, reason, rating and link, and the covers. Settings and unfinished changes are not in it. The file is not encrypted, so anyone who has it can read it. If you choose a cloud folder, that service gets the file.
+- **Restore from a file** first checks the whole file and refuses damaged ones. Then it shows what is inside and asks. A restore replaces all books on the phone. If anything fails, nothing changes.
+- Before each restore, the app keeps a copy of the library as it was. "Go back to before the last restore" brings it back.
+
+Uninstalling the app deletes your books, so save a backup first.
 
 ## Credits
 

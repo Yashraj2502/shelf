@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
 import kotlinx.coroutines.flow.Flow
@@ -50,6 +51,13 @@ class ShelfPreferences(private val store: DataStore<Preferences>) {
         store.edit { if (shown == null) it.remove(LETTERS) else it[LETTERS] = shown }
     }
 
+    /** When I last saved a backup, or null if I never did. */
+    val lastBackup: Flow<Long?> = store.data.map { it[LAST_BACKUP] }.distinctUntilChanged()
+
+    suspend fun setLastBackup(time: Long) {
+        store.edit { it[LAST_BACKUP] = time }
+    }
+
     suspend fun scrollPlace(): ScrollPlace =
         store.data.first().let { ScrollPlace(it[SCROLL_INDEX] ?: 0, it[SCROLL_OFFSET] ?: 0) }
 
@@ -72,6 +80,7 @@ class ShelfPreferences(private val store: DataStore<Preferences>) {
         val COVERS = booleanPreferencesKey("shelf_covers")
         val CLOSED = stringSetPreferencesKey("shelf_closed")
         val LETTERS = booleanPreferencesKey("shelf_letters")
+        val LAST_BACKUP = longPreferencesKey("last_backup")
         val SCROLL_INDEX = intPreferencesKey("shelf_scroll_index")
         val SCROLL_OFFSET = intPreferencesKey("shelf_scroll_offset")
     }

@@ -212,7 +212,7 @@ class ScanViewModel(
     }
 
     private fun fetchCover(book: Book, edition: Edition) {
-        if (book.coverPath == null) edition.found.coverId?.let { covers.fetchFor(book.id, it) }
+        if (book.coverPath == null) edition.found.coverId?.let { covers.fetchFor(book, it) }
     }
 
     fun undo() {

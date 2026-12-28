@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -78,6 +79,8 @@ fun SettingsPage(model: SettingsViewModel) {
                         modifier = Modifier.padding(end = 70.dp),
                     )
                 }
+                HorizontalDivider(color = colors.line)
+                BackupSection(model)
                 Text(
                     text = stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
                     style = ShelfType.FieldNote,

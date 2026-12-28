@@ -73,7 +73,7 @@ class CoversTest {
     @Test
     fun `without a connection nothing is lost`() = runBlocking {
         val book = container.books.add(Book(title = "Solaris"))
-        container.covers.fetchFor(book.id, 5)
+        container.covers.fetchFor(book, 5)
         withTimeout(5_000) { while (app.web.asked.isEmpty()) delay(20) }
         assertEquals(book, container.books.get(book.id))
         assertNull(container.books.get(book.id)?.coverPath)

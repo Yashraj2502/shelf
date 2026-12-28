@@ -56,9 +56,12 @@ class BookRepository(
         return changed
     }
 
-    /** Gives a book its first cover. This is not a change of mine, so the book does not count as edited. */
-    suspend fun attachCover(id: Long, looks: Looks) {
-        dao.attachCover(id, looks.coverPath, looks.spineColor, looks.spineTextColor)
+    /**
+     * Gives a book its first cover. This is not a change of mine, so the book does not count as edited.
+     * After a restore another book can have the same id, but not the same time as well.
+     */
+    suspend fun attachCover(book: Book, looks: Looks) {
+        dao.attachCover(book.id, book.createdAt, looks.coverPath, looks.spineColor, looks.spineTextColor)
     }
 
     suspend fun remove(id: Long) {
@@ -69,6 +72,11 @@ class BookRepository(
     suspend fun putBack(book: Book) {
         require(book.id != 0L) { "This book was never stored" }
         dao.insert(book.toEntity(), book.volumeRows())
+    }
+
+    /** Puts [library] in the place of all books, with the ids they have. For restoring a backup. */
+    suspend fun replaceAll(library: List<Book>) {
+        dao.replaceAll(library.map { it.toEntity() }, library.flatMap { it.volumeRows() })
     }
 
     /** Typing "manga" joins the "Manga" I already have. */

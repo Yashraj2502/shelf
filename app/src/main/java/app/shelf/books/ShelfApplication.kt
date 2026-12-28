@@ -2,6 +2,7 @@ package app.shelf.books
 
 import android.app.Application
 import android.content.Context
+import app.shelf.books.backup.Backups
 import app.shelf.books.data.BookRepository
 import app.shelf.books.data.DraftStore
 import app.shelf.books.data.ShelfDatabase
@@ -32,6 +33,9 @@ class AppContainer(context: Context, http: Http) {
     val notices = Notices()
     val openLibrary by lazy { OpenLibrary(http) }
     val covers by lazy { Covers(context.filesDir, openLibrary, books, drafts, preferences, background) }
+    val backups by lazy {
+        Backups(context.filesDir, context.cacheDir, context.contentResolver, books, drafts, preferences).also { it.tidyUp() }
+    }
 
     /** For small writes that must finish even when a screen closes. */
     private val background = CoroutineScope(SupervisorJob() + Dispatchers.IO)

@@ -9,20 +9,21 @@ import app.shelf.books.data.BookRepository
 import app.shelf.books.data.DraftStore
 import app.shelf.books.data.ShelfPreferences
 import app.shelf.books.data.starterBooks
+import app.shelf.books.domain.Book
 import app.shelf.books.domain.Looks
 import app.shelf.books.domain.mainColor
 import app.shelf.books.domain.sameTitle
 import app.shelf.books.domain.spineColors
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Fetches covers and keeps them in the app's private storage. */
 class Covers(
@@ -42,10 +43,10 @@ class Covers(
     }
 
     /** Gives a new book its cover, in the background. Without a connection the book simply has none. */
-    fun fetchFor(bookId: Long, coverId: Long) {
+    fun fetchFor(book: Book, coverId: Long) {
         scope.launch {
             try {
-                books.attachCover(bookId, fetch(coverId))
+                books.attachCover(book, fetch(coverId))
             } catch (e: IOException) {
                 Log.w(TAG, "No cover", e)
             } catch (e: SQLException) {
@@ -86,7 +87,7 @@ class Covers(
             }
             if (book != null) {
                 try {
-                    books.attachCover(book.id, fetch(starter.coverId))
+                    books.attachCover(book, fetch(starter.coverId))
                 } catch (e: FileNotFoundException) {
                     Log.w(TAG, "There is no cover ${starter.coverId}", e)
                 }

@@ -141,6 +141,40 @@
     <string name="settings_dark">Dark mode</string>
     <string name="settings_letters">Letters down the side</string>
     <string name="settings_letters_note">Slide to jump between shelves. Turns itself on past 15 shelves.</string>
+    <string name="backup_title">Backup</string>
+    <string name="backup_about">Your books live only on this phone. A backup is one file with everything in it: covers, reasons, links and ratings. Keep a copy somewhere else.</string>
+    <string name="backup_last">Last backup</string>
+    <string name="backup_none">None yet</string>
+    <string name="backup_save">Save a backup</string>
+    <string name="backup_saving">Saving…</string>
+    <string name="backup_saved">Backup saved</string>
+    <string name="backup_restore">Restore from a file</string>
+    <string name="backup_reading">Checking the file…</string>
+    <string name="backup_replacing">Restoring…</string>
+    <string name="backup_restored">Your books are back</string>
+    <string name="backup_go_back">Go back to before the last restore</string>
+    <string name="backup_ask">Replace all books on this phone?</string>
+    <string name="backup_from">The backup is from %1$s: %2$s.</string>
+    <string name="backup_now">On this phone now: %1$s.</string>
+    <string name="backup_keeps_copy">Shelf keeps a copy of what is here now, so you can go back.</string>
+    <string name="backup_replace">Replace my books</string>
+    <string name="backup_owned">%1$d of them yours</string>
+    <plurals name="backup_books">
+        <item quantity="one">%1$d book</item>
+        <item quantity="other">%1$d books</item>
+    </plurals>
+    <plurals name="backup_volumes">
+        <item quantity="one">%1$d volume</item>
+        <item quantity="other">%1$d volumes</item>
+    </plurals>
+    <string name="backup_not_saved">The backup was not saved. Try again, or choose another place.</string>
+    <string name="backup_not_read">That file could not be read. Nothing was changed.</string>
+    <string name="backup_not_restored">The backup could not be restored. Your books are as they were.</string>
+    <string name="backup_not_ours">That file is not a Shelf backup. Nothing was changed.</string>
+    <string name="backup_damaged">That backup is damaged, so it was not used. Nothing was changed.</string>
+    <string name="backup_too_new">That backup was made by a newer version of Shelf. Update the app first. Nothing was changed.</string>
+    <string name="backup_too_big">That file is far too big for a Shelf backup. Nothing was changed.</string>
+    <string name="backup_no_picker">This phone has no app for choosing files.</string>
     <string name="settings_version">Shelf %1$s</string>
 
     <string name="scan_title">Scan books</string>

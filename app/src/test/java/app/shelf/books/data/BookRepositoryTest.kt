@@ -199,17 +199,17 @@ class BookRepositoryTest {
     fun `a cover that arrives later is kept, and never replaces one`() = runBlocking {
         val emma = all().single { it.title == "Emma" }
         time = 9_000
-        books.attachCover(emma.id, Looks("covers/a.jpg", 1, 2))
+        books.attachCover(emma, Looks("covers/a.jpg", 1, 2))
         val covered = books.get(emma.id)!!
         assertEquals(Looks("covers/a.jpg", 1, 2), covered.looks)
         assertEquals("not a change of mine", emma.updatedAt, covered.updatedAt)
         // The page was opened before the cover arrived.
         assertEquals(covered.looks, books.save(emma.copy(why = "x")).looks)
-        books.attachCover(emma.id, Looks("covers/b.jpg", 3, 4))
+        books.attachCover(emma, Looks("covers/b.jpg", 3, 4))
         assertEquals("covers/a.jpg", books.get(emma.id)?.coverPath)
         assertEquals("covers/c.jpg", books.save(covered.withLooks(Looks("covers/c.jpg"))).coverPath)
         books.remove(emma.id)
-        books.attachCover(emma.id, Looks("covers/d.jpg"))
+        books.attachCover(emma, Looks("covers/d.jpg"))
         assertNull(books.get(emma.id))
     }
 

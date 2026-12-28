@@ -35,9 +35,9 @@ abstract class BookDao {
     /** Leaves a cover alone that is already there. Returns 0 if there was one, or if the book is gone. */
     @Query(
         "UPDATE books SET coverPath = :path, spineColor = :color, spineTextColor = :textColor " +
-            "WHERE id = :id AND coverPath IS NULL",
+            "WHERE id = :id AND createdAt = :createdAt AND coverPath IS NULL",
     )
-    abstract suspend fun attachCover(id: Long, path: String?, color: Int?, textColor: Int?): Int
+    abstract suspend fun attachCover(id: Long, createdAt: Long, path: String?, color: Int?, textColor: Int?): Int
 
     /** Stores a new book and its volumes together, or nothing at all. Returns the book's id. */
     @Transaction
@@ -45,6 +45,17 @@ abstract class BookDao {
         val id = insertBook(book)
         insertVolumes(volumes.map { it.copy(bookId = id) })
         return id
+    }
+
+    @Query("DELETE FROM books")
+    protected abstract suspend fun deleteAll()
+
+    /** Replaces the whole library, or changes nothing at all. */
+    @Transaction
+    open suspend fun replaceAll(books: List<BookEntity>, volumes: List<VolumeEntity>) {
+        deleteAll()
+        for (book in books) insertBook(book)
+        insertVolumes(volumes)
     }
 
     /** Replaces a book and its volumes, and the rows of [others] without theirs. All of it, or nothing at all. */

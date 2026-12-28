@@ -1,0 +1,147 @@
+package app.shelf.books.backup
+
+import android.content.ContentResolver
+import android.net.Uri
+import android.provider.DocumentsContract
+import android.util.Log
+import app.shelf.books.BuildConfig
+import app.shelf.books.data.BookRepository
+import app.shelf.books.data.DraftStore
+import app.shelf.books.data.ShelfPreferences
+import app.shelf.books.domain.Book
+import java.io.File
+import java.io.IOException
+import java.io.InputStream
+import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+
+/** Saves my library to one file, and brings it back from one. */
+class Backups(
+    private val files: File,
+    private val cache: File,
+    private val resolver: ContentResolver,
+    private val books: BookRepository,
+    private val drafts: DraftStore,
+    private val preferences: ShelfPreferences,
+    private val now: () -> Long = System::currentTimeMillis,
+) {
+    private val one = Mutex()
+
+    /** My library as it was before the last restore. */
+    private val safetyCopy = File(files, "safety/before-restore.zip")
+
+    val hasSafetyCopy: Boolean get() = safetyCopy.isFile
+
+    /** Returns once the backup is complete at [target]. It is made and checked on the phone first. */
+    suspend fun save(target: Uri) = work { folder ->
+        val time = now()
+        val file = File(folder, "backup.zip")
+        write(file, time)
+        readBackup(file, File(folder, "check"))
+        var started = false
+        try {
+            val out = resolver.openOutputStream(target, "wt") ?: throw IOException("The place for the backup cannot be opened")
+            started = true
+            out.use { to -> file.inputStream().use { it.copyTo(to) } }
+        } catch (e: Exception) {
+            if (started) removeHalf(target)
+            throw e
+        }
+        preferences.setLastBackup(time)
+    }
+
+    /** Half a backup looks like a whole one in a list of files, so it is better gone. */
+    private fun removeHalf(target: Uri) {
+        try {
+            DocumentsContract.deleteDocument(resolver, target)
+        } catch (e: Exception) {
+            // Each app that offers files fails in its own way here, and the first fault is the one that counts.
+            Log.w("Shelf", "The unfinished backup is still there", e)
+        }
+    }
+
+    /** Checks the whole file. Changes nothing. The result is for [replace], or for [forget]. */
+    suspend fun read(source: Uri): Backup = read { resolver.openInputStream(source) ?: throw IOException("The file cannot be opened") }
+
+    suspend fun readSafetyCopy(): Backup = read { safetyCopy.inputStream() }
+
+    private suspend fun read(open: () -> InputStream): Backup = one.withLock {
+        withContext(Dispatchers.IO) {
+            val folder = newFolder("restore")
+            try {
+                val file = File(folder, "backup.zip")
+                open().use { from -> file.outputStream().use { Limited(from, MAX_BACKUP).copyTo(it) } }
+                val backup = readBackup(file, File(folder, "content"))
+                file.delete()
+                backup
+            } catch (e: Throwable) {
+                folder.deleteRecursively()
+                throw e
+            }
+        }
+    }
+
+    fun forget(backup: Backup) {
+        backup.folder.parentFile?.deleteRecursively()
+    }
+
+    /** Puts [backup] in the place of my library. Either all of it, or nothing changes. */
+    suspend fun replace(backup: Backup) = work { folder ->
+        val copy = File(folder, "before.zip")
+        write(copy, now())
+        readBackup(copy, File(folder, "check"))
+        moveInto(copy, safetyCopy)
+
+        // New names, so that a cover in use is never written over.
+        val names = backup.books.mapNotNull { it.coverPath }.distinct().associateWith { "covers/${UUID.randomUUID()}.jpg" }
+        try {
+            for ((from, to) in names) moveInto(File(backup.folder, from), File(files, to))
+            books.replaceAll(backup.books.map { it.copy(coverPath = names[it.coverPath]) })
+        } catch (e: Throwable) {
+            names.values.forEach { File(files, it).delete() }
+            throw e
+        }
+        // It was about a book of the old library.
+        drafts.put(null)
+        forget(backup)
+    }
+
+    private suspend fun write(file: File, time: Long) {
+        val library: List<Book> = books.books.first()
+        file.outputStream().use { writeBackup(it, library, files, time, BuildConfig.VERSION_NAME) }
+    }
+
+    private fun moveInto(from: File, to: File) {
+        val folder = to.parentFile!!
+        if (!folder.isDirectory && !folder.mkdirs()) throw IOException("There is no place for ${to.name}")
+        if (!from.renameTo(to)) throw IOException("${to.name} could not be stored")
+    }
+
+    /** One at a time, and to the end, even if I leave the page. */
+    private suspend fun <T> work(action: suspend (folder: File) -> T): T = withContext(NonCancellable + Dispatchers.IO) {
+        one.withLock {
+            val folder = newFolder("backup")
+            try {
+                action(folder)
+            } finally {
+                folder.deleteRecursively()
+            }
+        }
+    }
+
+    private fun newFolder(name: String): File {
+        val folder = File(cache, "$name-${UUID.randomUUID()}")
+        if (!folder.mkdirs()) throw IOException("There is no room to work in")
+        return folder
+    }
+
+    /** After the app was closed in the middle of something. */
+    fun tidyUp() {
+        cache.listFiles { file -> file.name.startsWith("restore-") || file.name.startsWith("backup-") }?.forEach { it.deleteRecursively() }
+    }
+}

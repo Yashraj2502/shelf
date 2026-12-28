@@ -151,7 +151,7 @@ class AddViewModel(
             else -> notices.show(R.string.add_saved_to, stored.category, undo = undo)
         }
         form.show(NewBook())
-        draft.details?.coverId?.let { if (stored.coverPath == null) covers.fetchFor(stored.id, it) }
+        draft.details?.coverId?.let { if (stored.coverPath == null) covers.fetchFor(stored, it) }
         openShelvesOf(stored)
         added = Landing(stored.id, stored.updatedAt)
     }
