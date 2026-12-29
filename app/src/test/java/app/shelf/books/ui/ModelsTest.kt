@@ -11,6 +11,7 @@ import app.shelf.books.TestApplication
 import app.shelf.books.backup.writeBackup
 import app.shelf.books.coverPicture
 import app.shelf.books.domain.Book
+import app.shelf.books.ui.add.AddViewModel
 import app.shelf.books.ui.book.BookViewModel
 import app.shelf.books.ui.settings.BackupStep
 import app.shelf.books.ui.settings.SettingsViewModel
@@ -54,6 +55,9 @@ class ModelsTest {
     private fun bookModel() =
         BookViewModel(container.books, container.drafts, container.notices, SavedStateHandle(), container.openLibrary, container.covers)
 
+    private fun addModel() =
+        AddViewModel(container.books, container.drafts, container.preferences, container.notices, container.openLibrary, container.covers)
+
     private fun settingsModel() =
         SettingsViewModel(container.books, container.preferences, container.backups, container.reminder, container.notices, SavedStateHandle())
 
@@ -86,6 +90,17 @@ class ModelsTest {
             container.books.remove(mine)
         }
         assertEquals(listOf(restored), library())
+    }
+
+    @Test
+    fun `when Add says that a book is saved, the shelf is ready for it`() {
+        val model = addModel()
+        model.form.title.setTextAndPlaceCursorAtEnd("Solaris")
+        until("can save") { model.check.canSave }
+        model.save()
+        until("saved") { container.notices.current != null }
+        assertEquals(library().single { it.title == "Solaris" }.id, model.added?.bookId)
+        assertTrue(model.form.draft().isEmpty)
     }
 
     @Test

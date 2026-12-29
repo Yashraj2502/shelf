@@ -144,16 +144,17 @@ class AddViewModel(
                 giveBack(draft)
             }
         }
+        form.show(NewBook())
+        draft.details?.coverId?.let { if (stored.coverPath == null) covers.fetchFor(stored, it) }
+        openShelvesOf(stored)
+        added = Landing(stored.id, stored.updatedAt)
+        // Last, so that whoever reads it finds the shelf ready.
         when {
             listed != null -> notices.show(R.string.add_yours_now, stored.title, undo = undo)
             now.newShelf != null -> notices.show(R.string.add_saved_new_shelf, stored.category, undo = undo)
             isUnsorted(stored.category) -> notices.show(R.string.add_saved_unsorted, undo = undo)
             else -> notices.show(R.string.add_saved_to, stored.category, undo = undo)
         }
-        form.show(NewBook())
-        draft.details?.coverId?.let { if (stored.coverPath == null) covers.fetchFor(stored, it) }
-        openShelvesOf(stored)
-        added = Landing(stored.id, stored.updatedAt)
     }
 
     private suspend fun openShelvesOf(book: Book) {
