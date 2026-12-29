@@ -80,6 +80,7 @@ import app.shelf.books.ui.FullRun
 import app.shelf.books.ui.LabelledField
 import app.shelf.books.ui.Lookup
 import app.shelf.books.ui.MainButton
+import app.shelf.books.ui.OnlyFields
 import app.shelf.books.ui.PlainTextField
 import app.shelf.books.ui.SideBySide
 import app.shelf.books.ui.Suggestions
@@ -113,65 +114,69 @@ fun BookViewModel.actions() =
 
 @Composable
 fun BookPageView(page: BookPage, actions: BookActions) {
-    Column(
+    BoxWithConstraints(
         Modifier
             .fillMaxSize()
             .background(ShelfTheme.colors.background)
             // Taps between the fields must not reach the shelf below.
             .pointerInput(Unit) {}
             .windowInsetsPadding(WindowInsets.safeDrawing),
-        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        val width = Modifier.widthIn(max = 600.dp).fillMaxWidth()
-        Column(
-            Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .then(width),
-        ) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(start = 12.dp, end = 12.dp, top = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                BarButton(stringResource(R.string.back), ShelfType.StrongButton, ShelfTheme.colors.ink) {
-                    actions.leave(Leave.Close)
-                }
-                BarButton(stringResource(R.string.remove), ShelfType.TextButton, ShelfTheme.colors.error, onClick = actions.remove)
-            }
+        val maxHeight = maxHeight
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            val width = Modifier.widthIn(max = 600.dp).fillMaxWidth()
             Column(
-                Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
+                Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .then(width),
             ) {
-                if (page.book.isSeries) SeriesHead(page, actions) else BookHead(page)
-                Fields(page, actions)
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (page.lookup != Lookup.Asking) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = 12.dp, end = 12.dp, top = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    BarButton(stringResource(R.string.back), ShelfType.StrongButton, ShelfTheme.colors.ink) {
+                        actions.leave(Leave.Close)
+                    }
+                    BarButton(stringResource(R.string.remove), ShelfType.TextButton, ShelfTheme.colors.error, onClick = actions.remove)
+                }
+                Column(
+                    Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(20.dp),
+                ) {
+                    if (page.book.isSeries) SeriesHead(page, actions) else BookHead(page)
+                    Fields(page, actions)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (page.lookup != Lookup.Asking) {
+                            Box(Modifier.outdent(8.dp)) {
+                                BarButton(
+                                    text = stringResource(R.string.lookup_again),
+                                    style = ShelfType.TextButton,
+                                    color = ShelfTheme.colors.ink,
+                                    onClick = actions.lookUp,
+                                )
+                            }
+                        }
+                        Suggestions(page.lookup, actions.pick)
+                    }
+                    if (page.book.owned) {
                         Box(Modifier.outdent(8.dp)) {
                             BarButton(
-                                text = stringResource(R.string.lookup_again),
+                                text = stringResource(R.string.book_i_dont_have),
                                 style = ShelfType.TextButton,
-                                color = ShelfTheme.colors.ink,
-                                onClick = actions.lookUp,
+                                color = ShelfTheme.colors.secondary,
+                                onClick = actions.notMine,
                             )
                         }
                     }
-                    Suggestions(page.lookup, actions.pick)
-                }
-                if (page.book.owned) {
-                    Box(Modifier.outdent(8.dp)) {
-                        BarButton(
-                            text = stringResource(R.string.book_i_dont_have),
-                            style = ShelfType.TextButton,
-                            color = ShelfTheme.colors.secondary,
-                            onClick = actions.notMine,
-                        )
-                    }
                 }
             }
+            if (maxHeight >= OnlyFields) {
+                BottomBar(page, actions, width.padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 20.dp))
+            }
         }
-        BottomBar(page, actions, width.padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 20.dp))
     }
 }
 

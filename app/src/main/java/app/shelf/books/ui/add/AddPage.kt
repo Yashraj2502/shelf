@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -58,6 +59,7 @@ import app.shelf.books.ui.FieldLabel
 import app.shelf.books.ui.LabelledField
 import app.shelf.books.ui.MainButton
 import app.shelf.books.ui.Note
+import app.shelf.books.ui.OnlyFields
 import app.shelf.books.ui.PlainTextField
 import app.shelf.books.ui.SideBySide
 import app.shelf.books.ui.Suggestions
@@ -80,108 +82,112 @@ fun AddPage(
 ) {
     val form = model.form
     val check = model.check
-    Column(
+    BoxWithConstraints(
         Modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.safeDrawing),
-        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        val width = Modifier.widthIn(max = 600.dp).fillMaxWidth()
-        Row(
-            width.padding(start = 20.dp, end = 8.dp, top = 20.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.add_title),
-                style = ShelfType.Heading,
-                color = ShelfTheme.colors.ink,
-                modifier = Modifier
-                    .weight(1f)
-                    .semantics { heading() },
-            )
-            // Keeps the heading in its place while the button is not there.
-            Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
-                if (!form.draft().isEmpty) {
-                    Box(
-                        Modifier
-                            .clip(CircleShape)
-                            .clickable(role = Role.Button, onClick = onCancel)
-                            .heightIn(min = 48.dp)
-                            .padding(horizontal = 12.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.add_cancel),
-                            style = ShelfType.StrongButton,
-                            color = ShelfTheme.colors.ink,
-                        )
+        val tight = maxHeight < OnlyFields
+        Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+            val width = Modifier.widthIn(max = 600.dp).fillMaxWidth()
+            if (!tight) {
+                Row(
+                    width.padding(start = 20.dp, end = 8.dp, top = 20.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.add_title),
+                        style = ShelfType.Heading,
+                        color = ShelfTheme.colors.ink,
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics { heading() },
+                    )
+                    // Keeps the heading in its place while the button is not there.
+                    Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
+                        if (!form.draft().isEmpty) {
+                            Box(
+                                Modifier
+                                    .clip(CircleShape)
+                                    .clickable(role = Role.Button, onClick = onCancel)
+                                    .heightIn(min = 48.dp)
+                                    .padding(horizontal = 12.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.add_cancel),
+                                    style = ShelfType.StrongButton,
+                                    color = ShelfTheme.colors.ink,
+                                )
+                            }
+                        }
                     }
                 }
             }
-        }
-        Column(
-            Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .then(width)
-                .padding(start = 20.dp, end = 20.dp, top = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-        ) {
-            BigButton(stringResource(R.string.add_scan), R.drawable.ic_barcode, FixedColors.Mustard, onScan)
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                TitleField(form)
-                form.isbn?.let { Note(stringResource(R.string.add_scanned, it)) }
-                val details = form.found?.takeIf { sameTitle(it.title, form.title.text.toString()) }
-                if (details != null && details.author.isNotEmpty()) {
-                    Note(stringResource(R.string.lookup_found, details.author))
-                }
-                if (check.match == null) Suggestions(model.lookup, model::pick)
-            }
-            check.match?.let { MatchBox(it, check, form, onOpen) }
-            Copies(form, check)
-            LabelledField(
-                label = stringResource(R.string.add_why),
-                state = form.why,
-                placeholder = stringResource(R.string.add_why_hint),
-                tall = true,
-            )
-            LabelledField(
-                label = stringResource(R.string.field_link),
-                state = form.link,
-                placeholder = stringResource(R.string.field_link_hint),
-                keyboard = linkKeyboard,
-            )
-            LabelledField(
-                label = stringResource(R.string.field_author),
-                state = form.author,
-                placeholder = stringResource(R.string.field_optional),
-                keyboard = nameKeyboard,
-            )
-            Shelf(form, check)
-            LabelledField(
-                label = stringResource(R.string.field_language),
-                state = form.language,
-                placeholder = stringResource(R.string.add_language_hint),
-                keyboard = nameKeyboard,
-            )
-            // Lets the last field scroll clear of the pill.
-            Spacer(Modifier.height(if (form.hasTitle) 4.dp else 92.dp))
-        }
-        if (form.hasTitle) {
             Column(
-                width.padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .then(width)
+                    .padding(start = 20.dp, end = 20.dp, top = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
             ) {
-                model.problem?.let { Mistake(stringResource(it)) }
-                val ready = check.canSave && !model.saving
-                MainButton(
-                    text = stringResource(if (check.isSeries) R.string.add_save_series else R.string.add_save_book),
-                    onClick = onSave,
-                    enabled = ready,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .alpha(if (check.canSave) 1f else 0.35f),
+                BigButton(stringResource(R.string.add_scan), R.drawable.ic_barcode, FixedColors.Mustard, onScan)
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    TitleField(form)
+                    form.isbn?.let { Note(stringResource(R.string.add_scanned, it)) }
+                    val details = form.found?.takeIf { sameTitle(it.title, form.title.text.toString()) }
+                    if (details != null && details.author.isNotEmpty()) {
+                        Note(stringResource(R.string.lookup_found, details.author))
+                    }
+                    if (check.match == null) Suggestions(model.lookup, model::pick)
+                }
+                check.match?.let { MatchBox(it, check, form, onOpen) }
+                Copies(form, check)
+                LabelledField(
+                    label = stringResource(R.string.add_why),
+                    state = form.why,
+                    placeholder = stringResource(R.string.add_why_hint),
+                    tall = true,
                 )
+                LabelledField(
+                    label = stringResource(R.string.field_link),
+                    state = form.link,
+                    placeholder = stringResource(R.string.field_link_hint),
+                    keyboard = linkKeyboard,
+                )
+                LabelledField(
+                    label = stringResource(R.string.field_author),
+                    state = form.author,
+                    placeholder = stringResource(R.string.field_optional),
+                    keyboard = nameKeyboard,
+                )
+                Shelf(form, check)
+                LabelledField(
+                    label = stringResource(R.string.field_language),
+                    state = form.language,
+                    placeholder = stringResource(R.string.add_language_hint),
+                    keyboard = nameKeyboard,
+                )
+                // Lets the last field scroll clear of the pill.
+                Spacer(Modifier.height(if (form.hasTitle) 4.dp else 92.dp))
+            }
+            if (form.hasTitle && !tight) {
+                Column(
+                    width.padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    model.problem?.let { Mistake(stringResource(it)) }
+                    val ready = check.canSave && !model.saving
+                    MainButton(
+                        text = stringResource(if (check.isSeries) R.string.add_save_series else R.string.add_save_book),
+                        onClick = onSave,
+                        enabled = ready,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .alpha(if (check.canSave) 1f else 0.35f),
+                    )
+                }
             }
         }
     }

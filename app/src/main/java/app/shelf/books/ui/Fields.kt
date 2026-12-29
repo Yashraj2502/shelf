@@ -53,6 +53,12 @@ import app.shelf.books.domain.MAX_TEXT
 import app.shelf.books.ui.theme.ShelfTheme
 import app.shelf.books.ui.theme.ShelfType
 
+/**
+ * With less height than this between the bars and the keyboard, a page shows only its fields. That is a
+ * phone on its side while I type. The rest is back as soon as the keyboard goes.
+ */
+val OnlyFields = 240.dp
+
 val FieldShape = RoundedCornerShape(12.dp)
 
 /** For titles, people and shelves. */
