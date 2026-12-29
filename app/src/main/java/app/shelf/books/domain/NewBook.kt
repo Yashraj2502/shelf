@@ -146,6 +146,11 @@ fun NewBook.toBook(check: NewBookCheck): Book = Book(
     volumes = check.volumes.orEmpty().let { all -> all.map { Volume(it, owned = true, isbn = isbn.takeIf { all.size == 1 }) } },
 )
 
+/** Takes back what [markOwned] did, and nothing I changed since. [stored] is the book right after it, [before] right before. */
+fun Book.notMarked(before: Book, stored: Book): Book =
+    BookDraft.of(this).onto(from = stored, to = before).applyTo(this)
+        .copy(owned = before.owned, isbn = if (isbn == stored.isbn) before.isbn else isbn)
+
 /** The book from my list, now mine, with what I typed added to it. Nothing I wrote before is lost. */
 fun NewBook.markOwned(saved: Book): Book {
     val newLink = link.trim()

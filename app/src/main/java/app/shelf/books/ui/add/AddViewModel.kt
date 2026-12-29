@@ -26,6 +26,7 @@ import app.shelf.books.domain.check
 import app.shelf.books.domain.isTelling
 import app.shelf.books.domain.isUnsorted
 import app.shelf.books.domain.markOwned
+import app.shelf.books.domain.notMarked
 import app.shelf.books.domain.readShared
 import app.shelf.books.domain.shelvesOf
 import app.shelf.books.domain.toBook
@@ -140,7 +141,7 @@ class AddViewModel(
         val stored = if (listed != null) books.save(draft.markOwned(listed)) else books.add(draft.toBook(now))
         val undo = {
             undo {
-                if (listed != null) books.save(listed) else books.remove(stored)
+                if (listed == null) books.remove(stored) else books.get(stored.id)?.let { books.save(it.notMarked(listed, stored)) }
                 giveBack(draft)
             }
         }

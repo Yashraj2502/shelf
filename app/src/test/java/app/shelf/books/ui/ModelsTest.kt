@@ -154,4 +154,21 @@ class ModelsTest {
         settings.close()
         assertFalse(settings.isOpen)
     }
+
+    @Test
+    fun `Undo on Add keeps what I wrote about the book since`() {
+        val emma = library().single { it.title == "Emma" }
+        val model = addModel()
+        model.form.title.setTextAndPlaceCursorAtEnd("Emma")
+        model.form.why.setTextAndPlaceCursorAtEnd("Found it cheap")
+        model.form.toggleOwned()
+        until("can save") { model.check.canSave }
+        model.save()
+        until("mine") { container.notices.current?.undo != null }
+        runBlocking { container.books.save(get(emma.id)!!.copy(rating = 5, opinion = "Loved it")) }
+        container.notices.current!!.undo!!()
+        until("undone") { !get(emma.id)!!.owned }
+        val now = get(emma.id)!!
+        assertEquals(listOf("", "Loved it", 5), listOf(now.why, now.opinion, now.rating))
+    }
 }
