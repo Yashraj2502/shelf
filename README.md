@@ -4,7 +4,7 @@
 
 A personal Android app that organises physical books, manga and light novels.
 
-Current version: **0.16.1** (early)
+Current version: **1**
 
 <p>
   <img src="docs/screenshots/shelf-spines.png" width="260" alt="The shelf with spines. All books are pale with a dashed edge, because none have been bought yet.">
@@ -43,11 +43,9 @@ Current version: **0.16.1** (early)
 - Shows a strip of letters down the side of the shelf, to jump between categories. It is a setting, and turns itself on past 15 categories.
 - Starts with 26 books, all to buy, and fetches their covers the first time it is online.
 
-Tried on a Pixel 7a with Android 16, except for the camera: reading a barcode with it has not been tried on a phone yet. A separate copy with 1,000 made-up books scrolled smoothly on the same phone.
+Tried on a Pixel 7a with Android 16, including scanning books, and moving the library to a new installation with a backup. A separate copy with 1,000 made-up books scrolled smoothly on the same phone.
 
 ## Planned
-
-- Version 1, after the checklist in the spec
 
 Ideas for later versions:
 
@@ -75,6 +73,8 @@ To build it from a terminal on a Mac:
 5. Run the tests with `./gradlew testDebugUnitTest`.
 
 To install it, connect the phone with USB debugging switched on and run `./gradlew installDebug`. These steps have been run as written.
+
+`./gradlew assembleRelease` makes the smaller and faster release version, without a signature. To sign and install it, use Build > Generate Signed App Bundle or APK in Android Studio, with a key of your own. Android does not install it over a version with another signature. In that case, save a backup, uninstall the old one, and restore the backup in the new one.
 
 ## How the code is organised
 
