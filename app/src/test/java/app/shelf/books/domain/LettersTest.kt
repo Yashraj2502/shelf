@@ -21,4 +21,9 @@ class LettersTest {
     fun `the first letter of any script`() {
         assertEquals(listOf("M", "É", "漫", "𠮷", ""), listOf("manga", " époque", "漫画", "𠮷野", " ").map(::firstLetter))
     }
+
+    @Test
+    fun `a leading The does not count, as in the order of the shelves`() {
+        assertEquals(listOf("A", "T", "T", "T"), listOf("The Arts", "the  travels", "Theatre", "The").map(::firstLetter))
+    }
 }

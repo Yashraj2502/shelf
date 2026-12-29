@@ -54,9 +54,11 @@ fun showsLetters(choice: Boolean?, categories: Int): Boolean = choice ?: (catego
 /** What to remember after I used the switch: nothing, if it now says what would happen by itself. */
 fun lettersChoice(shown: Boolean, categories: Int): Boolean? = shown.takeIf { it != showsLetters(null, categories) }
 
-/** What stands for a category in the strip of letters. */
+private val leadingThe = Regex("""^the\s+""", RegexOption.IGNORE_CASE)
+
+/** What stands for a category in the strip of letters. "The Arts" stands under A, as on the shelf. */
 fun firstLetter(name: String): String =
-    name.trim().let { if (it.isEmpty()) "" else String(Character.toChars(it.codePointAt(0))) }.uppercase(Locale.ROOT)
+    name.trim().replace(leadingThe, "").let { if (it.isEmpty()) "" else String(Character.toChars(it.codePointAt(0))) }.uppercase(Locale.ROOT)
 
 /** Sorts the whole library into categories and sub-categories, as they stand on the shelf. */
 fun arrangeShelves(books: List<Book>): List<ShelfCategory> =
