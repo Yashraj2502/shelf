@@ -80,10 +80,10 @@ class BookRepositoryTest {
 
     @Test
     fun `a deleted starter book never comes back`() = runBlocking {
-        books.remove(all().single { it.title == "Emma" }.id)
+        books.remove(all().single { it.title == "Emma" })
         reopen()
         assertEquals(25, all().size)
-        all().forEach { books.remove(it.id) }
+        all().forEach { books.remove(it) }
         reopen()
         assertEquals(emptyList<Book>(), all())
     }
@@ -123,7 +123,7 @@ class BookRepositoryTest {
     @Test
     fun `undoing a removal brings everything back`() = runBlocking {
         val book = books.add(series)
-        books.remove(book.id)
+        books.remove(book)
         assertNull(books.get(book.id))
         books.putBack(book)
         assertEquals(book, books.get(book.id))
@@ -144,7 +144,7 @@ class BookRepositoryTest {
     @Test
     fun `saving a book that is gone is an error, not a silent loss`() = runBlocking {
         val book = books.add(series)
-        books.remove(book.id)
+        books.remove(book)
         assertTrue(runCatching { books.save(book) }.isFailure)
         assertNull(books.get(book.id))
     }
@@ -208,7 +208,7 @@ class BookRepositoryTest {
         books.attachCover(emma, Looks("covers/b.jpg", 3, 4))
         assertEquals("covers/a.jpg", books.get(emma.id)?.coverPath)
         assertEquals("covers/c.jpg", books.save(covered.withLooks(Looks("covers/c.jpg"))).coverPath)
-        books.remove(emma.id)
+        books.remove(emma)
         books.attachCover(emma, Looks("covers/d.jpg"))
         assertNull(books.get(emma.id))
     }

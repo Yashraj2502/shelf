@@ -1,6 +1,7 @@
 package app.shelf.books.ui.book
 
 import android.content.Intent
+import android.database.sqlite.SQLiteDatabase
 import androidx.activity.compose.setContent
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
@@ -22,6 +23,7 @@ import app.shelf.books.MainActivity
 import app.shelf.books.ShelfApplication
 import app.shelf.books.TestApplication
 import app.shelf.books.coverPicture
+import app.shelf.books.data.ShelfDatabase
 import app.shelf.books.domain.Book
 import app.shelf.books.domain.BookDraft
 import app.shelf.books.domain.Volume
@@ -291,11 +293,11 @@ class BookPageTest {
     @Test
     fun `when saving fails, the page stays with my text and says so`() {
         open(gallicWar)
-        val id = stored("The Gallic War").id
         compose.onNode(why).performTextInput("Do not lose me")
         waitForText("Save changes")
-        // The book disappears behind the page's back, so the write has nothing to change.
-        runBlocking { container.books.remove(id) }
+        SQLiteDatabase.openDatabase(compose.activity.getDatabasePath(ShelfDatabase.FILE_NAME).path, null, SQLiteDatabase.OPEN_READWRITE).use {
+            it.execSQL("CREATE TRIGGER no BEFORE UPDATE ON books BEGIN SELECT RAISE(ABORT, 'no'); END")
+        }
         compose.onNodeWithText("Save changes").performClick()
         waitFor(hasText("That could not be saved", substring = true))
         compose.onNodeWithText("Do not lose me").assertExists()

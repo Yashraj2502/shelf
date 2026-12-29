@@ -42,19 +42,19 @@ class BookRepository(
     suspend fun save(book: Book): Book = lock.withLock {
         val time = now()
         val all = books.first()
-        val before = all.find { it.id == book.id }
+        val before = checkNotNull(all.find { it.isStill(book) }) { "The book with id ${book.id} is no longer there" }
         val languages = all.filter {
-            before != null && before.isSeries && it.isSeries && it.id != before.id && sameTitle(it.title, before.title)
+            before.isSeries && it.isSeries && it.id != before.id && sameTitle(it.title, before.title)
         }
         val ids = languages.map { it.id } + book.id
         // A cover may have arrived since the page was opened.
-        val withCover = if (book.coverPath == null && before != null) book.withLooks(before.looks) else book
+        val withCover = if (book.coverPath == null) book.withLooks(before.looks) else book
         val changed = withCover.tidy().onExistingShelves(all.filter { it.id !in ids }).copy(updatedAt = time)
         val moved = languages.map {
             it.copy(
-                title = if (changed.title != before?.title) changed.title else it.title,
-                category = if (changed.category != before?.category) changed.category else it.category,
-                subCategory = if (changed.subCategory != before?.subCategory) changed.subCategory else it.subCategory,
+                title = if (changed.title != before.title) changed.title else it.title,
+                category = if (changed.category != before.category) changed.category else it.category,
+                subCategory = if (changed.subCategory != before.subCategory) changed.subCategory else it.subCategory,
             )
         }.filter { it !in languages }.map { it.copy(updatedAt = time) }
         dao.update(changed.toEntity(), changed.volumeRows(), others = moved.map { it.toEntity() })
@@ -63,14 +63,13 @@ class BookRepository(
 
     /**
      * Gives a book its first cover. This is not a change of mine, so the book does not count as edited.
-     * After a restore another book can have the same id, but not the same time as well.
      */
     suspend fun attachCover(book: Book, looks: Looks) = lock.withLock<Unit> {
         dao.attachCover(book.id, book.createdAt, looks.coverPath, looks.spineColor, looks.spineTextColor)
     }
 
-    suspend fun remove(id: Long) = lock.withLock<Unit> {
-        dao.delete(id)
+    suspend fun remove(book: Book) = lock.withLock<Unit> {
+        dao.delete(book.id, book.createdAt)
     }
 
     /** Undoes [remove]: puts the book back exactly as it was, with the same id. */
@@ -89,6 +88,9 @@ class BookRepository(
         val library = prepare(books.first())
         dao.replaceAll(library.map { it.toEntity() }, library.flatMap { it.volumeRows() })
     }
+
+    /** After a restore another book can have the same id, but not the same time as well. */
+    private fun Book.isStill(other: Book) = id == other.id && createdAt == other.createdAt
 
     /** Typing "manga" joins the "Manga" I already have. */
     private fun Book.onExistingShelves(others: List<Book>) = copy(

@@ -58,7 +58,7 @@ class CoversTest {
         val covered = starterBooks.drop(2).map { it.title }
         covered.forEach { container.preferences.addStarterCover(it) }
         val removed = container.books.books.first().single { it.title == starterBooks[1].title }
-        container.books.remove(removed.id)
+        container.books.remove(removed)
         app.web.answer = { Answer(200, coverPicture()) }
         container.covers.start()
         withTimeout(10_000) {

@@ -88,6 +88,7 @@ class BookViewModel(
         private set
 
     private var watching: Job? = null
+    private var following: Job? = null
     private var closing: Job? = null
     private var buying: Job? = null
     private var looking: Job? = null
@@ -121,11 +122,19 @@ class BookViewModel(
         page = BookPage(book, form, languages).also(::keepDraft)
         watching?.cancel()
         watching = viewModelScope.launch { snapshotFlow { form.draft() }.drop(1).collect { edited() } }
+        following?.cancel()
+        following = viewModelScope.launch {
+            books.books.first { all -> all.none { it.id == book.id && it.createdAt == book.createdAt } }
+            // Removed, or a restored backup has put another book in its place.
+            following = null
+            close()
+        }
     }
 
     private fun close() {
         looking?.cancel()
         watching?.cancel()
+        following?.cancel()
         closing?.cancel()
         page = null
         saved.remove<Long>(OPEN_BOOK)
@@ -290,7 +299,7 @@ class BookViewModel(
     /** Removes the open book and closes its page. */
     private suspend fun takeOff(now: BookPage, @StringRes notice: Int) {
         val unsaved = now.draft.takeIf { now.changed }
-        books.remove(now.book.id)
+        books.remove(now.book)
         close()
         notices.show(notice) {
             change(R.string.undo_failed) {

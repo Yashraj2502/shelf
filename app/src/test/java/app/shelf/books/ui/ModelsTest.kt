@@ -1,0 +1,113 @@
+package app.shelf.books.ui
+
+import android.net.Uri
+import android.os.Looper
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.lifecycle.SavedStateHandle
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.shelf.books.TestApplication
+import app.shelf.books.backup.writeBackup
+import app.shelf.books.coverPicture
+import app.shelf.books.domain.Book
+import app.shelf.books.ui.book.BookViewModel
+import app.shelf.books.ui.settings.BackupStep
+import app.shelf.books.ui.settings.SettingsViewModel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/** Two parts of the app that change my library at the same time. */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class ModelsTest {
+    private val app = ApplicationProvider.getApplicationContext<TestApplication>()
+    private val container = app.container
+    private val file = File(app.cacheDir, "out.zip")
+
+    private fun library() = runBlocking { container.books.books.first() }
+    private fun get(id: Long) = runBlocking { container.books.get(id) }
+    private fun add(book: Book) = runBlocking { container.books.add(book) }
+
+    /** The models work on the main thread and in the background, so each step has to be waited for. */
+    private fun until(what: String, test: () -> Boolean) {
+        val end = System.currentTimeMillis() + 8_000
+        while (System.currentTimeMillis() < end) {
+            Snapshot.sendApplyNotifications()
+            shadowOf(Looper.getMainLooper()).idle()
+            if (test()) return
+            Thread.sleep(5)
+        }
+        fail("Never: $what")
+    }
+
+    private fun bookModel() =
+        BookViewModel(container.books, container.drafts, container.notices, SavedStateHandle(), container.openLibrary, container.covers)
+
+    private fun settingsModel() =
+        SettingsViewModel(container.books, container.preferences, container.backups, container.reminder, container.notices, SavedStateHandle())
+
+    private fun open(book: Book) = bookModel().also { model ->
+        model.open(book.id)
+        until("open") { model.page != null }
+    }
+
+    private fun backupOf(vararg books: Book) = file.outputStream().use { writeBackup(it, books.toList(), app.filesDir, 1, "1") }
+
+    @Test
+    fun `an open page closes when a restore puts another book in its place`() {
+        val mine = add(Book(title = "Mine", owned = true))
+        val model = open(mine)
+        model.page!!.form.why.setTextAndPlaceCursorAtEnd("typed")
+        until("changed") { model.page!!.changed }
+        val restored = Book(id = mine.id, title = "Restored", why = "precious", createdAt = 5)
+        runBlocking { container.books.replaceAll { listOf(restored) } }
+        until("closed") { model.page == null }
+        assertEquals(listOf(restored), library())
+    }
+
+    @Test
+    fun `a change of a book that is gone never reaches the one in its place`() {
+        val mine = add(Book(title = "Mine", owned = true))
+        val restored = Book(id = mine.id, title = "Restored", why = "precious", createdAt = 5)
+        runBlocking {
+            container.books.replaceAll { listOf(restored) }
+            assertTrue(runCatching { container.books.save(mine.copy(rating = 5)) }.isFailure)
+            container.books.remove(mine)
+        }
+        assertEquals(listOf(restored), library())
+    }
+
+    @Test
+    fun `Settings stays open while my books are being replaced`() {
+        val picture = coverPicture()
+        File(app.filesDir, "covers").mkdirs()
+        repeat(100) {
+            File(app.filesDir, "covers/c-$it.jpg").writeBytes(picture)
+            add(Book(title = "Old $it", coverPath = "covers/c-$it.jpg"))
+        }
+        backupOf(Book(id = 1, title = "Restored", createdAt = 5))
+        val settings = settingsModel()
+        settings.open()
+        settings.read(Uri.fromFile(file))
+        until("asking") { settings.step is BackupStep.Asking }
+        settings.restore()
+        settings.close()
+        assertTrue(settings.isOpen)
+        until("restored") { settings.step == BackupStep.Ready }
+        assertNull(settings.problem)
+        assertEquals(listOf("Restored"), library().map { it.title })
+        settings.close()
+        assertFalse(settings.isOpen)
+    }
+}

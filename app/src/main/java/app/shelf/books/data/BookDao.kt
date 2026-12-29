@@ -29,8 +29,8 @@ abstract class BookDao {
     @Query("DELETE FROM volumes WHERE bookId = :bookId")
     protected abstract suspend fun deleteVolumes(bookId: Long)
 
-    @Query("DELETE FROM books WHERE id = :id")
-    abstract suspend fun delete(id: Long): Int
+    @Query("DELETE FROM books WHERE id = :id AND createdAt = :createdAt")
+    abstract suspend fun delete(id: Long, createdAt: Long): Int
 
     /** Leaves a cover alone that is already there. Returns 0 if there was one, or if the book is gone. */
     @Query(

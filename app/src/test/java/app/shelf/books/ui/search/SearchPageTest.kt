@@ -163,7 +163,7 @@ class SearchPageTest {
 
     @Test
     fun `with everything bought there is nothing to add`() {
-        library().forEach { runBlocking { container.books.remove(it.id) } }
+        library().forEach { runBlocking { container.books.remove(it) } }
         type("to buy")
         waitForText("There is nothing on your list to buy.")
         compose.onNodeWithText("Not in your books").assertDoesNotExist()

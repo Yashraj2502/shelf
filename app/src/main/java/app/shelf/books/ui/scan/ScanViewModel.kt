@@ -191,7 +191,7 @@ class ScanViewModel(
                     val edition = shown.edition ?: return@store
                     val stored = books.add(edition.toBook(shown.shelf ?: edition.shelf(match, library)))
                     fetchCover(stored, edition)
-                    Scan.Added(shown.isbn, stored, edition.volume) { books.remove(stored.id) }
+                    Scan.Added(shown.isbn, stored, edition.volume) { books.remove(stored) }
                 }
                 is ScanMatch.ToBuy -> {
                     val stored = books.save(match.book.copy(owned = true, isbn = match.book.isbn ?: shown.isbn))

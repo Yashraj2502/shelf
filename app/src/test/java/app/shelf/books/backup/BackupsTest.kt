@@ -71,7 +71,7 @@ class BackupsTest {
         assertNull(container.preferences.lastBackup.first())
         save()
         assertTrue(container.preferences.lastBackup.first()!! > 0)
-        for (book in library().take(20)) container.books.remove(book.id)
+        for (book in library().take(20)) container.books.remove(book)
         container.books.add(Book(title = "Later"))
         File(app.filesDir, "covers/a-1.jpg").delete()
         container.drafts.put(BookDraft.of(library().first()))

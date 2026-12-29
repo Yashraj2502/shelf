@@ -140,7 +140,7 @@ class AddViewModel(
         val stored = if (listed != null) books.save(draft.markOwned(listed)) else books.add(draft.toBook(now))
         val undo = {
             undo {
-                if (listed != null) books.save(listed) else books.remove(stored.id)
+                if (listed != null) books.save(listed) else books.remove(stored)
                 giveBack(draft)
             }
         }

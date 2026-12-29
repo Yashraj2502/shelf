@@ -91,6 +91,8 @@ class SettingsViewModel(
     }
 
     fun close() {
+        // My library is about to be another one, so there is nothing to go back to yet.
+        if (step == BackupStep.Replacing) return
         isOpen = false
         saved[OPEN] = false
         problem = null
