@@ -197,14 +197,14 @@ class ScanViewModel(
                     val stored = books.save(match.book.copy(owned = true, isbn = match.book.isbn ?: shown.isbn))
                     shown.edition?.let { fetchCover(stored, it) }
                     Scan.Added(shown.isbn, stored, null) {
-                        books.get(stored.id)?.let { books.save(it.copy(owned = false, isbn = match.book.isbn)) }
+                        books.get(stored)?.let { books.save(it.copy(owned = false, isbn = match.book.isbn)) }
                     }
                 }
                 is ScanMatch.Missing -> {
                     val stored = books.save(match.book.withVolume(match.volume, shown.isbn))
                     shown.edition?.let { fetchCover(stored, it) }
                     Scan.Added(shown.isbn, stored, match.volume) {
-                        books.get(stored.id)?.let { books.save(it.takeBack(match.volume, match.book, stored)) }
+                        books.get(stored)?.let { books.save(it.takeBack(match.volume, match.book, stored)) }
                     }
                 }
             }

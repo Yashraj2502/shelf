@@ -240,7 +240,7 @@ class BookViewModel(
         rebase(stored)
         notices.show(R.string.book_bought) {
             change(R.string.undo_failed) {
-                val book = books.get(stored.id) ?: return@change
+                val book = books.get(stored) ?: return@change
                 rebase(books.save(book.copy(owned = false)))
             }
         }
@@ -256,7 +256,7 @@ class BookViewModel(
                 rebase(stored)
                 notices.show(R.string.book_not_mine) {
                     change(R.string.undo_failed) {
-                        val book = books.get(stored.id) ?: return@change
+                        val book = books.get(stored) ?: return@change
                         rebase(books.save(book.copy(owned = true)))
                     }
                 }
@@ -274,7 +274,7 @@ class BookViewModel(
         rebase(stored)
         notices.show(R.string.series_got_volume, stored.title, number) {
             change(R.string.undo_failed) {
-                val book = books.get(stored.id) ?: return@change
+                val book = books.get(stored) ?: return@change
                 val others = book.volumes.filter { it.number != number }
                 rebase(books.save(book.copy(volumes = others + listOfNotNull(before))))
             }

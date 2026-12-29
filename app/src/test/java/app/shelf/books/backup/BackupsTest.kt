@@ -351,6 +351,14 @@ class BackupsTest {
     }
 
     @Test
+    fun `after a restore an Undo does not find another book with the same id`() = runBlocking {
+        val gift = library().single { it.title == "Gift" }
+        assertEquals(gift, container.books.get(gift.copy(title = "Before I changed it")))
+        container.books.replaceAll { listOf(Book(id = gift.id, title = "Other", createdAt = gift.createdAt - 1)) }
+        assertNull(container.books.get(gift))
+    }
+
+    @Test
     fun `a cover that arrives after a restore does not go to another book`() = runBlocking {
         val gift = library().single { it.title == "Gift" }
         container.books.replaceAll { listOf(Book(id = gift.id, title = "Other", createdAt = gift.createdAt - 1)) }

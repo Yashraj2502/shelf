@@ -63,7 +63,7 @@ class SearchViewModel(
             val stored = books.save(before.withVolume(number))
             notices.show(R.string.series_got_volume, stored.title, number) {
                 change(R.string.undo_failed) {
-                    val now = books.get(bookId) ?: return@change
+                    val now = books.get(before) ?: return@change
                     books.save(now.takeBack(number, before, stored))
                 }
             }

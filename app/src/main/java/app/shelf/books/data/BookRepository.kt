@@ -31,6 +31,9 @@ class BookRepository(
 
     suspend fun get(id: Long): Book? = dao.get(id)?.toBook()
 
+    /** This book as it is now. Null if it is gone, also when a restored backup has another book with its id. */
+    suspend fun get(book: Book): Book? = get(book.id)?.takeIf { it.isStill(book) }
+
     /** Stores a new book and returns it with its id. */
     suspend fun add(book: Book): Book = lock.withLock {
         require(book.id == 0L) { "This book is already stored" }
@@ -84,7 +87,7 @@ class BookRepository(
 
     /** Returns the book as it was at that moment, for [putBack]. Null if it was gone already. */
     suspend fun remove(book: Book): Book? = lock.withLock {
-        val stored = dao.get(book.id)?.toBook()?.takeIf { it.isStill(book) }
+        val stored = get(book)
         if (stored != null) dao.delete(book.id, book.createdAt)
         stored
     }
