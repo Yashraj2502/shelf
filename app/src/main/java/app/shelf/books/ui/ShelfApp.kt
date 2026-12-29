@@ -123,13 +123,13 @@ fun ShelfApp(
             key = { Tab.entries[it] },
             userScrollEnabled = !writing,
             modifier = Modifier.behind(page != null || scan.isOpen || settings.isOpen),
-        ) { page ->
-            when (Tab.entries[page]) {
+        ) { place ->
+            when (Tab.entries[place]) {
                 Tab.Shelf -> ShelfPage(
                     onOpen = model::open,
                     onSettings = settings::open,
-                    // A new book hops once its shelf has slid in.
-                    landing = model.landing ?: add.added.takeIf { pager.settledPage == Tab.Shelf.ordinal },
+                    // A book hops once its page is gone, and a new one once its shelf has slid in.
+                    landing = model.landing.takeIf { page == null } ?: add.added.takeIf { pager.settledPage == Tab.Shelf.ordinal },
                     onLanded = {
                         model.landed()
                         add.landed()
