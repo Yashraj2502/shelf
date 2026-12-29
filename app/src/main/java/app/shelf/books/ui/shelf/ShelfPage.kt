@@ -40,8 +40,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -140,6 +145,7 @@ fun ShelfContent(
         val items = remember(state.shelves, state.closed, state.covers, shelfWidth) {
             shelfItems(state.shelves, state.closed, if (state.covers) coversPerRow(shelfWidth) else null)
         }
+        KeepPlace(items, if (state.covers) coversPerRow(shelfWidth) else 0, list)
         val hop = remember { Hop() }
         LandOnShelf(landing, onLanded, items, list, hop)
         Column {
@@ -180,6 +186,24 @@ fun ShelfContent(
                 }
             }
         }
+    }
+}
+
+/** On its side the phone has more covers in a row, so the same book is then in another row. */
+@Composable
+private fun KeepPlace(items: List<ShelfItem>, perRow: Int, list: LazyListState) {
+    var topBook by rememberSaveable { mutableStateOf<Long?>(null) }
+    var topPerRow by rememberSaveable { mutableIntStateOf(perRow) }
+    LaunchedEffect(items, perRow) {
+        if (perRow != topPerRow) {
+            // From covers to spines the list starts anew.
+            val place = if (perRow > 0 && topPerRow > 0) items.indexOfFirst { item -> item.books.any { it.id == topBook } } else -1
+            if (place >= 0) list.scrollToItem(place)
+            topPerRow = perRow
+        }
+        // A heading has no books, so then it is the first one below it.
+        snapshotFlow { list.firstVisibleItemIndex }
+            .collect { top -> topBook = items.drop(top).firstNotNullOfOrNull { it.books.firstOrNull()?.id } }
     }
 }
 

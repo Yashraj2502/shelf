@@ -14,7 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import app.shelf.books.domain.Book
 import app.shelf.books.ui.book.Landing
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -54,19 +53,7 @@ fun LazyListState.shows(index: Int): Boolean {
 }
 
 private fun List<ShelfItem>.placeOf(landing: Landing): Int = indexOfFirst { item ->
-    val books: List<Book> = when (item) {
-        is ShelfItem.Spines -> item.books
-        is ShelfItem.Volumes -> item.series.languages
-        is ShelfItem.Strip -> item.books
-        is ShelfItem.Covers -> item.covers.flatMap {
-            when (it) {
-                is Cover.Single -> listOf(it.book)
-                is Cover.Series -> it.series.languages
-            }
-        }
-        is ShelfItem.CategoryHeading, is ShelfItem.SubHeading, is ShelfItem.SeriesHeading -> emptyList()
-    }
-    books.any { it.id == landing.bookId && it.updatedAt >= landing.savedAt }
+    item.books.any { it.id == landing.bookId && it.updatedAt >= landing.savedAt }
 }
 
 /** After a save: scrolls to the book only if it is off screen, then lets it hop once. */

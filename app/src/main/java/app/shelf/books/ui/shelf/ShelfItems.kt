@@ -34,6 +34,21 @@ sealed interface ShelfItem {
     data class Strip(override val key: String, val books: List<Book>) : ShelfItem
 }
 
+/** The books in this part of the list. Empty for a heading. */
+val ShelfItem.books: List<Book>
+    get() = when (this) {
+        is ShelfItem.Spines -> books
+        is ShelfItem.Volumes -> series.languages
+        is ShelfItem.Strip -> books
+        is ShelfItem.Covers -> covers.flatMap {
+            when (it) {
+                is Cover.Single -> listOf(it.book)
+                is Cover.Series -> it.series.languages
+            }
+        }
+        is ShelfItem.CategoryHeading, is ShelfItem.SubHeading, is ShelfItem.SeriesHeading -> emptyList()
+    }
+
 /** A book, or a whole series, shown by its cover. */
 sealed interface Cover {
     data class Single(val book: Book) : Cover

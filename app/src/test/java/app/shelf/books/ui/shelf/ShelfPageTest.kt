@@ -3,7 +3,12 @@ package app.shelf.books.ui.shelf
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
@@ -22,6 +27,7 @@ import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.shelf.books.MainActivity
 import app.shelf.books.ShelfApplication
@@ -32,6 +38,7 @@ import app.shelf.books.ui.onShelf
 import app.shelf.books.ui.savePicture
 import app.shelf.books.ui.theme.ShelfTheme
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -280,4 +287,31 @@ class ShelfPageTest {
     @Test
     @Config(qualifiers = "w844dp-h390dp-land-xhdpi")
     fun `draws covers in landscape`() = drawSample("shelf-covers-landscape", covers = true)
+
+    @Test
+    fun `turning the phone keeps the place among the covers`() {
+        val many = (100..160).map { Book(id = it.toLong(), title = "Book $it", category = "All", owned = true) }
+        val state = ShelfState(arrangeShelves(many), emptySet(), covers = true)
+        var width by mutableStateOf(390.dp)
+        lateinit var list: LazyListState
+        compose.activity.runOnUiThread {
+            compose.activity.setContent {
+                ShelfTheme {
+                    list = rememberLazyListState()
+                    Box(Modifier.requiredWidth(width)) { ShelfContent(state, list, {}, {}, {}) }
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.runOnUiThread { runBlocking { list.scrollToItem(11) } }
+        compose.waitForIdle()
+        // The heading is the first item, so this is the eleventh row of three.
+        compose.onNode(onShelf("Book 130, owned")).assertIsDisplayed()
+        width = 800.dp
+        compose.waitForIdle()
+        assertEquals("six in a row", 1 + 30 / 6, list.firstVisibleItemIndex)
+        width = 390.dp
+        compose.waitForIdle()
+        assertEquals(11, list.firstVisibleItemIndex)
+    }
 }
