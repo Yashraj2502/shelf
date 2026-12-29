@@ -32,6 +32,8 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -357,7 +359,8 @@ private fun ShelfItemView(
                 }
                 val size = Modifier
                     .weight(1f)
-                    .hopping(hop, book.id)
+                    // The languages of a series share one cover, so it hops for each of them.
+                    .hopping(hop, item.books.find { it.id == hop.bookId && cover is Cover.Series && it in cover.series.languages }?.id ?: book.id)
                     .opens(book.id, onOpen)
                     .height(164.dp)
                 when (cover) {
@@ -577,7 +580,9 @@ private fun VolumesRow(series: SeriesShelf, shelfWidth: Dp, strip: Dp, onOpen: (
         ) {
             row.runs.forEachIndexed { i, run ->
                 if (i > 0) Spacer(Modifier.width(SeriesRow.LANGUAGE_GAP.dp))
-                VolumesArt(run, row, Modifier.hopping(hop, run.book.id).opens(run.book.id, onOpen))
+                val intoView = remember { BringIntoViewRequester() }
+                LaunchedEffect(hop.bookId) { if (row.scrolls && hop.bookId == run.book.id) intoView.bringIntoView() }
+                VolumesArt(run, row, Modifier.bringIntoViewRequester(intoView).hopping(hop, run.book.id).opens(run.book.id, onOpen))
             }
             row.note?.let { why ->
                 Text(

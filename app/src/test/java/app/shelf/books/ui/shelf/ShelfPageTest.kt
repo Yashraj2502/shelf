@@ -11,9 +11,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -34,6 +37,7 @@ import app.shelf.books.ShelfApplication
 import app.shelf.books.domain.Book
 import app.shelf.books.domain.Volume
 import app.shelf.books.domain.arrangeShelves
+import app.shelf.books.ui.book.Landing
 import app.shelf.books.ui.onShelf
 import app.shelf.books.ui.savePicture
 import app.shelf.books.ui.theme.ShelfTheme
@@ -313,5 +317,41 @@ class ShelfPageTest {
         width = 390.dp
         compose.waitForIdle()
         assertEquals(11, list.firstVisibleItemIndex)
+    }
+
+    private val twoLanguages = listOf(41L to "English", 42L to "Japanese").map { (id, language) ->
+        Book(id, "Wide", category = "All", language = language, isSeries = true, volumesOut = 40, volumes = (1..40).map { Volume(it, true) }, updatedAt = 9)
+    }
+
+    /** Where the book with this description has been, from the moment it lands. */
+    private fun land(spoken: SemanticsMatcher, covers: Boolean): List<Rect> {
+        val state = ShelfState(arrangeShelves(twoLanguages), emptySet(), covers)
+        var landing by mutableStateOf<Landing?>(null)
+        compose.activity.runOnUiThread {
+            compose.activity.setContent {
+                ShelfTheme { ShelfContent(state, rememberLazyListState(), {}, {}, {}, landing = landing, onLanded = { landing = null }) }
+            }
+        }
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        landing = Landing(42, 9)
+        return (0..80).map {
+            compose.mainClock.advanceTimeBy(16)
+            compose.onNode(spoken).fetchSemanticsNode().boundsInRoot
+        }
+    }
+
+    @Test
+    fun `the second language in a wide row comes into view and hops`() {
+        val places = land(onShelf("Wide, Japanese", substring = true), covers = false)
+        val screen = compose.onRoot().fetchSemanticsNode().size.width
+        assertTrue("$places", places.last().left < screen / 2 && places.last().width > 0)
+        assertTrue("$places", places.minOf { it.top } < places.last().top - 20)
+    }
+
+    @Test
+    fun `the cover of a series hops for its second language too`() {
+        val places = land(onShelf("Wide", substring = true) and hasClickAction() and hasContentDescription("Japanese", substring = true), covers = true)
+        assertTrue("$places", places.minOf { it.top } < places.last().top - 20)
     }
 }
