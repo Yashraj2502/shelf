@@ -14,6 +14,7 @@
     <string name="shelf_is_open">open</string>
     <string name="shelf_is_closed">closed</string>
     <string name="shelf_unsorted">Unsorted</string>
+    <string name="shelf_lost">The file with your books was damaged and could not be read. Shelf has put it aside, not deleted it. To get your books back, open Settings and restore your last backup.</string>
     <string name="shelf_other">Other</string>
 
     <string name="series_count">%1$d of %2$d</string>

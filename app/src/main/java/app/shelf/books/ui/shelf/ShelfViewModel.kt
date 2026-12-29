@@ -26,13 +26,19 @@ data class ShelfState(
     val closed: Set<String>,
     val covers: Boolean,
     val letters: Boolean = false,
+    /** My library could not be read and was put aside, and nothing has taken its place yet. */
+    val lost: Boolean = false,
     /** Where to start when the shelf is first drawn. */
     val start: ScrollPlace = ScrollPlace(),
 ) {
     val anyOpen: Boolean get() = shelves.any { it.key !in closed }
 }
 
-class ShelfViewModel(books: BookRepository, private val preferences: ShelfPreferences) : ViewModel() {
+class ShelfViewModel(
+    books: BookRepository,
+    private val preferences: ShelfPreferences,
+    private val wasDamaged: () -> Boolean,
+) : ViewModel() {
     private val shelves = books.books.map(::arrangeShelves)
 
     /** Null until the library has been read. */
@@ -42,6 +48,7 @@ class ShelfViewModel(books: BookRepository, private val preferences: ShelfPrefer
             closed = look.closed,
             covers = look.covers,
             letters = showsLetters(letters, shelves.size),
+            lost = shelves.isEmpty() && wasDamaged(),
             start = preferences.scrollPlace(),
         )
     }
@@ -75,7 +82,7 @@ class ShelfViewModel(books: BookRepository, private val preferences: ShelfPrefer
         val Factory = viewModelFactory {
             initializer {
                 val container = (this[APPLICATION_KEY] as ShelfApplication).container
-                ShelfViewModel(container.books, container.preferences)
+                ShelfViewModel(container.books, container.preferences) { container.libraryWasDamaged }
             }
         }
     }

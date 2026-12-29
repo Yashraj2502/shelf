@@ -223,8 +223,9 @@ class ShelfPageTest {
         closed: Set<String> = emptySet(),
         start: Int = 0,
         letters: Boolean = false,
+        lost: Boolean = false,
     ) {
-        val state = ShelfState(arrangeShelves(books), closed, covers, letters)
+        val state = ShelfState(arrangeShelves(books), closed, covers, letters, lost)
         compose.activity.runOnUiThread {
             compose.activity.setContent {
                 ShelfTheme(darkTheme = dark) {
@@ -254,6 +255,12 @@ class ShelfPageTest {
         compose.onNode(hasContentDescription("Jump to T")).performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         compose.onNodeWithText("T books").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a damaged library is not passed off as an empty one`() {
+        drawSample("lost", books = emptyList(), lost = true)
+        compose.onNodeWithText("restore your last backup", substring = true).assertIsDisplayed()
     }
 
     @Test

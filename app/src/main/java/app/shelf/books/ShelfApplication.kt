@@ -30,10 +30,11 @@ open class ShelfApplication : Application(), Configuration.Provider {
 }
 
 /** Makes the parts that the whole app shares, once each and only when first needed. */
-class AppContainer(context: Context, http: Http) {
+class AppContainer(private val context: Context, http: Http) {
     private val database by lazy { ShelfDatabase.open(context) }
 
     val books by lazy { BookRepository(database.books()) }
+    val libraryWasDamaged: Boolean get() = ShelfDatabase.wasDamaged(context)
     val preferences by lazy { ShelfPreferences(context) }
     val drafts by lazy { DraftStore(context, background) }
     val notices = Notices()

@@ -4,7 +4,7 @@
 
 A personal Android app that organises physical books, manga and light novels.
 
-Current version: **0.15.3** (early)
+Current version: **0.15.4** (early)
 
 <p>
   <img src="docs/screenshots/shelf-spines.png" width="260" alt="The shelf with spines. All books are pale with a dashed edge, because none have been bought yet.">
@@ -129,6 +129,8 @@ Open Settings on the Shelf tab.
 - **Remind me every month** shows a notification when 30 days have passed since you switched it on or last saved a backup. Tap it to open Settings. Shelf does not start by itself with the phone, so open it once after a restart, or no reminder comes.
 
 Uninstalling the app deletes your books, so save a backup first.
+
+If the file with your books is ever damaged, Shelf does not delete it. It puts the file aside inside its private storage, starts with an empty shelf, and asks you to restore your last backup.
 
 ## Credits
 

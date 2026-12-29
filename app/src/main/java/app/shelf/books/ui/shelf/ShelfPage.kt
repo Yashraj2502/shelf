@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -151,6 +152,18 @@ fun ShelfContent(
                         .fillMaxSize()
                         .padding(end = strip),
                 ) {
+                    if (state.lost) {
+                        item(key = "lost") {
+                            Text(
+                                text = stringResource(R.string.shelf_lost),
+                                style = ShelfType.LongText,
+                                color = ShelfTheme.colors.error,
+                                modifier = Modifier
+                                    .padding(horizontal = Side)
+                                    .widthIn(max = 600.dp),
+                            )
+                        }
+                    }
                     items(items, key = { it.key }, contentType = { it::class }) { item ->
                         Box(Modifier.animateItem()) { ShelfItemView(item, shelfWidth, strip, onToggle, onOpen, hop) }
                     }
