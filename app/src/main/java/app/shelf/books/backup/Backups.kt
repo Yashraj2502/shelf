@@ -3,6 +3,7 @@ package app.shelf.books.backup
 import android.content.ContentResolver
 import android.net.Uri
 import android.provider.DocumentsContract
+import android.provider.OpenableColumns
 import android.util.Log
 import app.shelf.books.BuildConfig
 import app.shelf.books.data.BookRepository
@@ -43,19 +44,27 @@ class Backups(
     suspend fun save(target: Uri) = work { folder ->
         val time = now()
         val file = File(folder, "backup.zip")
-        write(file, books.books.first(), time)
-        readBackup(file, File(folder, "check"))
         var started = false
         try {
+            write(file, books.books.first(), time)
+            readBackup(file, File(folder, "check"))
             val out = resolver.openOutputStream(target, "wt") ?: throw IOException("The place for the backup cannot be opened")
             started = true
             out.use { to -> file.inputStream().use { it.copyTo(to) } }
         } catch (e: Exception) {
-            if (started) removeHalf(target)
+            if (started || isEmpty(target)) removeHalf(target)
             throw e
         }
         preferences.setLastBackup(time)
         onSaved()
+    }
+
+    /** The place was made when I chose it. An older backup that I chose to replace is still whole, so that one must stay. */
+    private fun isEmpty(target: Uri): Boolean = try {
+        resolver.query(target, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { it.moveToFirst() && !it.isNull(0) && it.getLong(0) == 0L } == true
+    } catch (e: Exception) {
+        Log.w("Shelf", "The place for the backup cannot be looked at", e)
+        false
     }
 
     /** Half a backup looks like a whole one in a list of files, so it is better gone. */
