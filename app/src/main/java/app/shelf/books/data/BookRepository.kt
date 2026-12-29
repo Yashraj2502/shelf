@@ -5,6 +5,7 @@ import app.shelf.books.domain.Looks
 import app.shelf.books.domain.fits
 import app.shelf.books.domain.joinShelf
 import app.shelf.books.domain.sameTitle
+import app.shelf.books.domain.shelfKey
 import app.shelf.books.domain.withCleanText
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -48,17 +49,27 @@ class BookRepository(
         val languages = all.filter {
             before.isSeries && it.isSeries && it.id != before.id && sameTitle(it.title, before.title)
         }
-        val ids = languages.map { it.id } + book.id
+        // With its new title it may be another language of a series I have. Then it goes to the shelf of that one,
+        // unless I chose a shelf as well.
+        val joined = all.filter {
+            before.isSeries && it.isSeries && it.id != before.id && it !in languages && sameTitle(it.title, book.title)
+        }
+        val keptShelf = shelfKey(book.category) == shelfKey(before.category) && shelfKey(book.subCategory) == shelfKey(before.subCategory)
+        val shelf = if (keptShelf) joined.firstOrNull() else null
+        val ids = languages.map { it.id } + joined.map { it.id } + book.id
         // A cover may have arrived since the page was opened.
         val withCover = if (book.coverPath == null) book.withLooks(before.looks) else book
-        val changed = withCover.tidy().onExistingShelves(all.filter { it.id !in ids }).copy(updatedAt = time)
+        val changed = withCover.copy(category = shelf?.category ?: book.category, subCategory = shelf?.subCategory ?: book.subCategory)
+            .tidy().onExistingShelves(all.filter { it.id !in ids }).copy(updatedAt = time)
         val moved = languages.map {
             it.copy(
                 title = if (changed.title != before.title) changed.title else it.title,
                 category = if (changed.category != before.category) changed.category else it.category,
                 subCategory = if (changed.subCategory != before.subCategory) changed.subCategory else it.subCategory,
             )
-        }.filter { it !in languages }.map { it.copy(updatedAt = time) }
+        }.filter { it !in languages }.map { it.copy(updatedAt = time) } +
+            joined.map { it.copy(category = changed.category, subCategory = changed.subCategory) }
+                .filter { it !in joined }.map { it.copy(updatedAt = time) }
         dao.update(changed.toEntity(), changed.volumeRows(), others = moved.map { it.toEntity() })
         changed
     }

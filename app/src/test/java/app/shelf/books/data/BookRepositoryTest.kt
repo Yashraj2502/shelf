@@ -305,4 +305,24 @@ class BookRepositoryTest {
         books.putBack(removed)
         assertEquals("covers/a.jpg", books.get(seen.id)!!.coverPath)
     }
+
+    @Test
+    fun `a series that gets the title of another language joins its shelf`() = runBlocking {
+        val english = books.add(series.copy(category = "Manga", subCategory = "Old", language = "English"))
+        val typo = books.add(series.copy(title = "Akria", category = "Comics", language = "Japanese"))
+        val second = books.add(series.copy(title = "Akria", category = "Comics", language = "German"))
+        books.save(typo.copy(title = "Akira"))
+        for (id in listOf(english.id, typo.id, second.id)) {
+            assertEquals(listOf("Akira", "Manga", "Old"), books.get(id)!!.let { listOf(it.title, it.category, it.subCategory) })
+        }
+        assertEquals("not a change of mine", english, books.get(english.id))
+    }
+
+    @Test
+    fun `a series that gets another title and another shelf takes the other languages along`() = runBlocking {
+        val english = books.add(series.copy(category = "Manga", language = "English"))
+        val typo = books.add(series.copy(title = "Akria", category = "Comics", language = "Japanese"))
+        books.save(typo.copy(title = "Akira", category = "Classics"))
+        assertEquals(listOf("Classics", "Classics"), listOf(english, typo).map { books.get(it.id)!!.category })
+    }
 }
