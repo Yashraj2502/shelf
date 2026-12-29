@@ -21,6 +21,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.shelf.books.MainActivity
 import app.shelf.books.ui.book.BookViewModel
+import app.shelf.books.ui.settings.SettingsViewModel
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -119,5 +120,24 @@ class TabsTest {
         }
         val top = heights.min()
         assertTrue("$heights", heights.first() > top + 20 && heights.last() == heights.first())
+    }
+
+    @Test
+    fun `TalkBack does not read Settings behind the page of a book`() {
+        val book = onShelf("The Gallic War, Julius Caesar, to buy")
+        waitFor(book)
+        compose.onNode(book).performClick()
+        waitFor(hasText("Remove"))
+        compose.onNode(hasContentDescription("Why I want it") and hasSetTextAction()).performTextInput("Short.")
+        waitFor(hasText("Save changes"))
+        // As when I tap the reminder: the page first asks about my changes, and Settings waits behind it.
+        compose.runOnUiThread {
+            ViewModelProvider(compose.activity)[SettingsViewModel::class].open()
+            ViewModelProvider(compose.activity)[BookViewModel::class].leave()
+        }
+        waitFor(hasText("You have unsaved changes"))
+        compose.onNodeWithText("Dark mode").assertDoesNotExist()
+        compose.onNodeWithText("Discard").performClick()
+        waitFor(hasText("Dark mode"))
     }
 }

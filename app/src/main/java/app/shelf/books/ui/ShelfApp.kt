@@ -201,7 +201,9 @@ fun ShelfApp(
             )
         }
         BackHandler(enabled = settings.isOpen, onBack = settings::close)
-        AnimatedVisibility(settings.isOpen, enter = fadeIn(tween(180)), exit = fadeOut(tween(160))) { SettingsPage(settings) }
+        AnimatedVisibility(settings.isOpen, enter = fadeIn(tween(180)), exit = fadeOut(tween(160)), modifier = Modifier.behind(page != null)) {
+            SettingsPage(settings)
+        }
         OpenPage(model)
         NoticeBar(
             notices,
