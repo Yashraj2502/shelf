@@ -295,4 +295,14 @@ class BookRepositoryTest {
         }
         assertEquals("a b", books.add(Book(title = " a\r\nb\n")).title)
     }
+
+    @Test
+    fun `a removed book comes back as it was stored, not as a page last saw it`() = runBlocking {
+        val seen = books.add(Book(title = "New"))
+        books.attachCover(seen, Looks("covers/a.jpg", 1, 2))
+        val removed = books.remove(seen)!!
+        assertNull(books.remove(seen))
+        books.putBack(removed)
+        assertEquals("covers/a.jpg", books.get(seen.id)!!.coverPath)
+    }
 }

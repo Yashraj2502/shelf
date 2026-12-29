@@ -70,8 +70,11 @@ class BookRepository(
         dao.attachCover(book.id, book.createdAt, looks.coverPath, looks.spineColor, looks.spineTextColor)
     }
 
-    suspend fun remove(book: Book) = lock.withLock<Unit> {
-        dao.delete(book.id, book.createdAt)
+    /** Returns the book as it was at that moment, for [putBack]. Null if it was gone already. */
+    suspend fun remove(book: Book): Book? = lock.withLock {
+        val stored = dao.get(book.id)?.toBook()?.takeIf { it.isStill(book) }
+        if (stored != null) dao.delete(book.id, book.createdAt)
+        stored
     }
 
     /** Undoes [remove]: puts the book back exactly as it was, with the same id. */

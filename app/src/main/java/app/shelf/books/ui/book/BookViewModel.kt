@@ -311,14 +311,16 @@ class BookViewModel(
     /** Removes the open book and closes its page. */
     private suspend fun takeOff(now: BookPage, @StringRes notice: Int) {
         val unsaved = now.draft.takeIf { now.changed }
-        books.remove(now.book)
+        // It may have got its cover a moment ago.
+        val removed = books.remove(now.book)
         close()
+        if (removed == null) return
         notices.show(notice) {
             change(R.string.undo_failed) {
-                books.putBack(now.book)
-                landing = Landing(now.book.id, now.book.updatedAt)
+                books.putBack(removed)
+                landing = Landing(removed.id, removed.updatedAt)
                 // Unsaved changes are not lost either.
-                if (unsaved != null && page == null) show(now.book.id, unsaved)
+                if (unsaved != null && page == null) show(removed.id, unsaved)
             }
         }
     }
