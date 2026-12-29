@@ -26,6 +26,9 @@ import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -255,8 +258,27 @@ class BackupsTest {
     @Test
     fun `a cover that arrives after a restore does not go to another book`() = runBlocking {
         val gift = library().single { it.title == "Gift" }
-        container.books.replaceAll(listOf(Book(id = gift.id, title = "Other", createdAt = gift.createdAt - 1)))
+        container.books.replaceAll { listOf(Book(id = gift.id, title = "Other", createdAt = gift.createdAt - 1)) }
         container.books.attachCover(gift, Looks("covers/x.jpg", 1, 2))
         assertNull(library().single().coverPath)
+    }
+
+    @Test
+    fun `a book added while a restore runs is not lost`() = runBlocking<Unit> {
+        save()
+        val backup = backups.read(Uri.fromFile(file))
+        // Many covers make the work between the safety copy and the replacement take a while.
+        repeat(200) {
+            File(app.filesDir, "covers/c-$it.jpg").writeBytes(picture)
+            container.books.add(Book(title = "Old $it", coverPath = "covers/c-$it.jpg"))
+        }
+        val restoring = async(Dispatchers.IO) { backups.replace(backup) }
+        // My library was read already, and its copy is being written.
+        while (app.cacheDir.listFiles()!!.none { File(it, "before.zip").length() > 20_000 }) delay(1)
+        container.books.add(Book(title = "Added meanwhile"))
+        restoring.await()
+        assertTrue(library().any { it.title == "Added meanwhile" })
+        assertFalse(library().any { it.title == "Old 1" })
+        assertTrue(backups.readSafetyCopy().books.any { it.title == "Old 1" })
     }
 }

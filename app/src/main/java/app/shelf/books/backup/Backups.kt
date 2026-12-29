@@ -42,7 +42,7 @@ class Backups(
     suspend fun save(target: Uri) = work { folder ->
         val time = now()
         val file = File(folder, "backup.zip")
-        write(file, time)
+        write(file, books.books.first(), time)
         readBackup(file, File(folder, "check"))
         var started = false
         try {
@@ -95,15 +95,16 @@ class Backups(
     /** Puts [backup] in the place of my library. Either all of it, or nothing changes. */
     suspend fun replace(backup: Backup) = work { folder ->
         val copy = File(folder, "before.zip")
-        write(copy, now())
-        readBackup(copy, File(folder, "check"))
-        moveInto(copy, safetyCopy)
-
         // New names, so that a cover in use is never written over.
         val names = backup.books.mapNotNull { it.coverPath }.distinct().associateWith { "covers/${UUID.randomUUID()}.jpg" }
         try {
-            for ((from, to) in names) moveInto(File(backup.folder, from), File(files, to))
-            books.replaceAll(backup.books.map { it.copy(coverPath = names[it.coverPath]) })
+            books.replaceAll { mine ->
+                write(copy, mine, now())
+                readBackup(copy, File(folder, "check"))
+                moveInto(copy, safetyCopy)
+                for ((from, to) in names) moveInto(File(backup.folder, from), File(files, to))
+                backup.books.map { it.copy(coverPath = names[it.coverPath]) }
+            }
         } catch (e: Throwable) {
             names.values.forEach { File(files, it).delete() }
             throw e
@@ -113,8 +114,7 @@ class Backups(
         forget(backup)
     }
 
-    private suspend fun write(file: File, time: Long) {
-        val library: List<Book> = books.books.first()
+    private fun write(file: File, library: List<Book>, time: Long) {
         file.outputStream().use { writeBackup(it, library, files, time, BuildConfig.VERSION_NAME) }
     }
 

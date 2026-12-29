@@ -7,6 +7,8 @@ import app.shelf.books.domain.sameTitle
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * The only way the app reads and changes my library.
@@ -18,23 +20,26 @@ class BookRepository(
     private val dao: BookDao,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
+    /** One change at a time. A change reads my library first, and nothing may happen in between. */
+    private val lock = Mutex()
+
     val books: Flow<List<Book>> = dao.watchAll().map { rows -> rows.map { it.toBook() } }
 
     suspend fun get(id: Long): Book? = dao.get(id)?.toBook()
 
     /** Stores a new book and returns it with its id. */
-    suspend fun add(book: Book): Book {
+    suspend fun add(book: Book): Book = lock.withLock {
         require(book.id == 0L) { "This book is already stored" }
         val time = now()
         val new = book.tidy().onExistingShelves(books.first()).copy(createdAt = time, updatedAt = time)
-        return new.copy(id = dao.insert(new.toEntity(), new.volumeRows()))
+        new.copy(id = dao.insert(new.toEntity(), new.volumeRows()))
     }
 
     /**
      * Stores changes to a book. The languages of a series share a title and a shelf, so a new title,
      * category or sub-category goes to all of them. Otherwise they would no longer stand in one row.
      */
-    suspend fun save(book: Book): Book {
+    suspend fun save(book: Book): Book = lock.withLock {
         val time = now()
         val all = books.first()
         val before = all.find { it.id == book.id }
@@ -53,29 +58,35 @@ class BookRepository(
             )
         }.filter { it !in languages }.map { it.copy(updatedAt = time) }
         dao.update(changed.toEntity(), changed.volumeRows(), others = moved.map { it.toEntity() })
-        return changed
+        changed
     }
 
     /**
      * Gives a book its first cover. This is not a change of mine, so the book does not count as edited.
      * After a restore another book can have the same id, but not the same time as well.
      */
-    suspend fun attachCover(book: Book, looks: Looks) {
+    suspend fun attachCover(book: Book, looks: Looks) = lock.withLock<Unit> {
         dao.attachCover(book.id, book.createdAt, looks.coverPath, looks.spineColor, looks.spineTextColor)
     }
 
-    suspend fun remove(id: Long) {
+    suspend fun remove(id: Long) = lock.withLock<Unit> {
         dao.delete(id)
     }
 
     /** Undoes [remove]: puts the book back exactly as it was, with the same id. */
-    suspend fun putBack(book: Book) {
+    suspend fun putBack(book: Book) = lock.withLock<Unit> {
         require(book.id != 0L) { "This book was never stored" }
         dao.insert(book.toEntity(), book.volumeRows())
     }
 
-    /** Puts [library] in the place of all books, with the ids they have. For restoring a backup. */
-    suspend fun replaceAll(library: List<Book>) {
+    /**
+     * Puts other books in the place of all of mine, with the ids they have. For restoring a backup.
+     *
+     * [prepare] gets my library as it is now and returns the new one. Until that is stored every other
+     * change waits, so nothing can be added after [prepare] has copied the old library.
+     */
+    suspend fun replaceAll(prepare: suspend (now: List<Book>) -> List<Book>) = lock.withLock {
+        val library = prepare(books.first())
         dao.replaceAll(library.map { it.toEntity() }, library.flatMap { it.volumeRows() })
     }
 
