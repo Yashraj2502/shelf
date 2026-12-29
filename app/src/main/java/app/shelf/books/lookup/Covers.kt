@@ -110,6 +110,8 @@ class Covers(
         val unfinished = File(folder, "${file.name}.part")
         unfinished.outputStream().use {
             if (!cover.compress(Bitmap.CompressFormat.JPEG, 88, it)) throw IOException("The cover could not be stored")
+            // Without this, a phone that dies now may keep the name of the file, but nothing in it.
+            it.fd.sync()
         }
         if (!unfinished.renameTo(file)) throw IOException("The cover could not be stored")
         return Looks("$FOLDER/${file.name}", colors.background, colors.text)

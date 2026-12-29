@@ -10,6 +10,7 @@ import app.shelf.books.data.DraftStore
 import app.shelf.books.data.ShelfPreferences
 import app.shelf.books.domain.Book
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.util.UUID
@@ -116,6 +117,8 @@ class Backups(
 
     private fun write(file: File, library: List<Book>, time: Long) {
         file.outputStream().use { writeBackup(it, library, files, time, BuildConfig.VERSION_NAME) }
+        // Really on the phone's storage, also if the battery dies in the next moment.
+        FileOutputStream(file, true).use { it.fd.sync() }
     }
 
     private fun moveInto(from: File, to: File) {

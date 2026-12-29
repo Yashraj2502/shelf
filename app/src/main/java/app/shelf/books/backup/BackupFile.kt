@@ -53,13 +53,13 @@ class Backup(val books: List<Book>, val savedAt: Long, val folder: File)
 fun writeBackup(out: OutputStream, books: List<Book>, files: File, savedAt: Long, appVersion: String) {
     ZipOutputStream(out).use { zip ->
         val covers = books.mapNotNull { it.coverPath }.distinct()
-            .filter { coverName.matches(it) && File(files, it).isFile }.toSet()
+            .filter { coverName.matches(it) && isCover(File(files, it)) }.toSet()
         zip.putNextEntry(ZipEntry(LIST))
         val list = JSONObject()
             .put("format", FORMAT)
             .put("app", appVersion)
             .put("savedAt", savedAt)
-            // A picture that has gone missing must not stop me from saving the rest.
+            // A picture that is missing or damaged must not stop me from saving the rest.
             .put("books", JSONArray(books.map { it.toJson(cover = it.coverPath?.takeIf(covers::contains)) }))
         zip.write(list.toString().toByteArray())
         zip.closeEntry()
@@ -118,11 +118,16 @@ private fun read(zip: ZipFile, folder: File): Backup {
     for (cover in entries.filter { it.name != LIST }) {
         val target = File(folder, cover.name)
         room -= zip.checked(cover, minOf(MAX_COVER, room)) { from -> target.outputStream().use { from.copyTo(it) } }
-        val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(target.path, size)
-        require(size.outWidth in coverSizes && size.outHeight in coverSizes)
+        require(isCover(target))
     }
     return Backup(books, json.getLong("savedAt"), folder)
+}
+
+private fun isCover(file: File): Boolean {
+    if (!file.isFile || file.length() !in 1..MAX_COVER) return false
+    val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(file.path, size)
+    return size.outWidth in coverSizes && size.outHeight in coverSizes
 }
 
 /** Reads one file to its end, but never more than [most] bytes, and makes sure that no byte has changed. */

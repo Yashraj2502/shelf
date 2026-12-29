@@ -237,6 +237,18 @@ class BackupsTest {
     }
 
     @Test
+    fun `damaged covers do not stop a backup or a restore`() {
+        File(app.filesDir, "covers/empty.jpg").writeBytes(ByteArray(0))
+        File(app.filesDir, "covers/nonsense.jpg").writeText("<html>")
+        for (name in listOf("empty", "nonsense")) runBlocking { container.books.add(Book(title = name, coverPath = "covers/$name.jpg")) }
+        val before = library()
+        save()
+        restore()
+        assertEquals(before.withoutCovers(), library().withoutCovers())
+        assertEquals("only the whole picture came along", 1, library().count { it.coverPath != null })
+    }
+
+    @Test
     fun `line breaks in names are taken out, so that two shelves cannot be mistaken for one`() {
         save()
         rewrite {
