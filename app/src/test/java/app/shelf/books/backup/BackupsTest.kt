@@ -188,6 +188,7 @@ class BackupsTest {
         val changes = listOf<(JSONObject) -> Unit>(
             { it.book("Mine").put("rating", 9) },
             { it.book("Mine").put("title", " ") },
+            { it.book("Mine").put("id", Long.MAX_VALUE) },
             { it.book("Mine").put("title", "\n\u2028") },
             { it.book("Mine").put("title", "x".repeat(2_001)) },
             // The database could store this, but never read it back, and the app would not open again.
@@ -216,6 +217,13 @@ class BackupsTest {
         save()
         rewrite { it.put("format", 2) }
         refuses(Fault.TooNew)
+    }
+
+    @Test
+    fun `endless nesting is refused`() {
+        save()
+        rewrite(more = mapOf("shelf.json" to ("{\"books\":" + "[".repeat(1_000_000)).toByteArray()))
+        refuses(Fault.Damaged)
     }
 
     /** This text must never change. It is what version 0.13 wrote. */

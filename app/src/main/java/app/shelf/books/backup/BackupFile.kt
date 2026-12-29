@@ -39,6 +39,9 @@ private const val MAX_COVER = 10_000_000L
 const val MAX_BACKUP = 1_000_000_000L
 private const val MAX_BOOKS = 50_000
 private const val MAX_VOLUME = 9_999
+
+/** New books are numbered on from the highest one, so there must be room above it. */
+private const val MAX_ID = 1_000_000_000_000L
 private val coverSizes = 1..8_000
 
 enum class Fault { NotABackup, Damaged, TooNew, TooBig }
@@ -89,6 +92,9 @@ fun readBackup(file: File, folder: File): Backup {
     } catch (e: JSONException) {
         throw BadBackup(Fault.Damaged, e)
     } catch (e: IllegalArgumentException) {
+        throw BadBackup(Fault.Damaged, e)
+    } catch (e: StackOverflowError) {
+        // Lists in lists in lists, thousands of times. No backup of mine looks like that.
         throw BadBackup(Fault.Damaged, e)
     }
 }
@@ -210,7 +216,7 @@ private fun bookFromJson(json: JSONObject): Book = with(json) {
         volumes = volumes,
     ).withCleanText()
     // The same rules as for a book that I save by hand.
-    require(book.id > 0 && book.title.isNotBlank() && book.rating in 0..5 && book.fits)
+    require(book.id in 1..MAX_ID && book.title.isNotBlank() && book.rating in 0..5 && book.fits)
     require(volumes.all { it.number in 1..MAX_VOLUME } && volumes.distinctBy { it.number }.size == volumes.size)
     require(book.volumesOut in (volumes.maxOfOrNull { it.number } ?: 0)..MAX_VOLUME)
     require(if (book.isSeries) !book.owned && !book.isGift else volumes.isEmpty() && book.volumesOut == 0)
