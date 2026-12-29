@@ -4,7 +4,7 @@
 
 A personal Android app that organises physical books, manga and light novels.
 
-Current version: **0.15.33** (early)
+Current version: **0.15.34** (early)
 
 <p>
   <img src="docs/screenshots/shelf-spines.png" width="260" alt="The shelf with spines. All books are pale with a dashed edge, because none have been bought yet.">
@@ -103,11 +103,11 @@ The app goes online only for these things:
 
 | When | What is sent | To whom |
 |---|---|---|
-| You type a title on Add and pause, or bring one there from Search. Not for a title that is already in your library. | The title as typed | openlibrary.org |
-| You scan a book or type its ISBN. Not for one whose ISBN is already in your library. | The ISBN | openlibrary.org |
+| You type a title on Add and pause, or bring one there from Search. Not for a title that is already in your library, unless you have it only as a gift or in another language than the one you filled in. | The title as typed | openlibrary.org |
+| You scan a book or type its ISBN. Not for one whose ISBN is already in your library, unless it is only there as a gift. | The ISBN | openlibrary.org |
 | You press "Look up cover and details" on a book's page | Its title and author | openlibrary.org |
 | You add a scanned book, save a book you picked from the suggestions, or pick one on a book's page | The number of its cover | covers.openlibrary.org |
-| The first time the app is online, without asking | The cover numbers of the 26 starter books, one after the other. Books you removed are left out. | covers.openlibrary.org |
+| The app starts and some of the 26 starter books have no cover yet, without asking. Once each cover has been seen to, never again. | The cover numbers of those books, one after the other. Books you removed are left out. | covers.openlibrary.org |
 
 Open Library is run by the Internet Archive and often passes the app on to archive.org for the picture. Like every website, they also see your internet address. Each request names the app and its version, and the contact address if you set one while building.
 
