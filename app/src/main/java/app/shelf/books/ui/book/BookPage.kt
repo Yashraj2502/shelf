@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import app.shelf.books.R
+import app.shelf.books.domain.Book
 import app.shelf.books.domain.Found
 import app.shelf.books.domain.webAddress
 import app.shelf.books.ui.BarButton
@@ -90,6 +91,8 @@ import app.shelf.books.ui.largeText
 import app.shelf.books.ui.linkKeyboard
 import app.shelf.books.ui.nameKeyboard
 import app.shelf.books.ui.smallestText
+import app.shelf.books.ui.spoken
+import app.shelf.books.ui.spokenSeries
 import app.shelf.books.ui.theme.FixedColors
 import app.shelf.books.ui.theme.ShelfTheme
 import app.shelf.books.ui.theme.ShelfType
@@ -182,30 +185,34 @@ fun BookPageView(page: BookPage, actions: BookActions) {
 
 @Composable
 private fun BookHead(page: BookPage) {
-    val cover = @Composable {
-        BookCover(
-            book = page.shown,
-            titleStyle = ShelfType.BigCoverTitle,
-            authorStyle = ShelfType.BigCoverAuthor,
-            corner = 5.dp,
-            padding = PaddingValues(horizontal = 12.dp, vertical = 14.dp),
-            evenToBuy = true,
-            modifier = Modifier.size(138.dp, 206.dp),
-        )
-    }
     if (largeText()) {
-        cover()
+        BigCover(page.shown, page.shown.author, page.shown.spoken())
         Names(page.form, ShelfType.BookTitle)
         if (page.shown.isOwned) Rating(page.form, words = true)
     } else {
         Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-            cover()
+            BigCover(page.shown, page.shown.author, page.shown.spoken())
             Column(Modifier.weight(1f).heightIn(min = 206.dp), verticalArrangement = Arrangement.SpaceBetween) {
                 Names(page.form, ShelfType.BookTitle)
                 if (page.shown.isOwned) Rating(page.form, words = true)
             }
         }
     }
+}
+
+@Composable
+private fun BigCover(book: Book, foot: String, spoken: String) {
+    BookCover(
+        book = book,
+        titleStyle = ShelfType.BigCoverTitle,
+        authorStyle = ShelfType.BigCoverAuthor,
+        foot = foot,
+        spoken = spoken,
+        corner = 5.dp,
+        padding = PaddingValues(horizontal = 12.dp, vertical = 14.dp),
+        evenToBuy = true,
+        modifier = Modifier.size(138.dp, 206.dp),
+    )
 }
 
 /** Title and author. They look like headings, and can be edited where they stand. */
@@ -296,7 +303,18 @@ private fun Rating(form: BookForm, words: Boolean) {
 
 @Composable
 private fun SeriesHead(page: BookPage, actions: BookActions) {
-    Names(page.form, ShelfType.PageTitle)
+    when {
+        // The drawn picture is below already, across all volumes.
+        page.shown.coverPath == null -> Names(page.form, ShelfType.PageTitle)
+        largeText() -> {
+            BigCover(page.shown, foot = "", page.shown.spokenSeries())
+            Names(page.form, ShelfType.PageTitle)
+        }
+        else -> Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+            BigCover(page.shown, foot = "", page.shown.spokenSeries())
+            Box(Modifier.weight(1f)) { Names(page.form, ShelfType.BookTitle) }
+        }
+    }
     if (page.languages.size > 1) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (language in page.languages) {

@@ -213,7 +213,7 @@ fun BookCover(
     titleStyle: TextStyle,
     authorStyle: TextStyle,
     modifier: Modifier = Modifier,
-    /** What stands at the foot, and what TalkBack reads. A series shows its count instead of the author. */
+    /** What stands at the foot, and what TalkBack reads. A series shows its count on the shelf, and nothing on its page. */
     foot: String = book.author,
     spoken: String = book.spoken(),
     corner: Dp = 4.dp,
@@ -245,7 +245,7 @@ fun BookCover(
                 modifier = Modifier.fillMaxSize(),
             )
             // A cover says who wrote it, but not how many volumes I have.
-            if (book.isSeries) {
+            if (book.isSeries && foot.isNotEmpty()) {
                 Text(
                     text = foot,
                     style = authorStyle,

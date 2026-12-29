@@ -143,7 +143,7 @@ Cover, title, author, stars (owned books only, with a word such as "Really liked
 
 See `06-series.png`.
 
-Title, author, a language switch if there is more than one, the picture across all volumes, the count and gaps ("8 of 14, missing 6"), then a grid of volume numbers to tick, seven per row. The next one to get is highlighted. "+ new" adds a volume when one comes out. Below are the same fields as the book page. The bottom button says "I got volume 6" when nothing is unsaved.
+The cover of the series if it has one, title, author, a language switch if there is more than one, the picture across all volumes, the count and gaps ("8 of 14, missing 6"), then a grid of volume numbers to tick, seven per row. The next one to get is highlighted. "+ new" adds a volume when one comes out. Below are the same fields as the book page. The bottom button says "I got volume 6" when nothing is unsaved.
 
 ## Add
 

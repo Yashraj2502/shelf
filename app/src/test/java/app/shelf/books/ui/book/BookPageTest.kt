@@ -31,6 +31,7 @@ import app.shelf.books.lookup.Answer
 import app.shelf.books.ui.onShelf
 import app.shelf.books.ui.savePicture
 import app.shelf.books.ui.theme.ShelfTheme
+import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -425,6 +426,20 @@ class BookPageTest {
 
     @Test
     fun `draws a series`() = draw("series-page-light", both[0], both)
+
+    @Test
+    fun `a series with a cover shows it on its page`() {
+        val file = File(compose.activity.filesDir, "covers/lantern.jpg").apply { parentFile!!.mkdirs() }
+        file.writeBytes(coverPicture())
+        val series = both[0].copy(coverPath = "covers/lantern.jpg")
+        draw("series-page-cover", series, listOf(series, both[1]))
+        val cover = compose.onNode(hasContentDescription("Lantern Street", substring = true)).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val title = compose.onNodeWithText("Lantern Street").fetchSemanticsNode().boundsInRoot
+        assertTrue("$cover $title", cover.width > 0 && title.left >= cover.right)
+        Thread.sleep(500)
+        compose.waitForIdle()
+        compose.savePicture("series-page-cover")
+    }
 
     @Test
     fun `draws a series in dark`() = draw("series-page-dark", both[0], both, dark = true)
