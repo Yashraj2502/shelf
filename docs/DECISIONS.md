@@ -18,5 +18,6 @@ Answers I gave after the spec was written. Where they differ from `SPEC.md` or `
 | 2026-12-28 | No spine photos. A spine gets its colour from the cover. This replaces step `v0.11` in the build order. |
 | 2026-12-28 | Shelf may show notifications, for the monthly backup reminder only. |
 | 2026-12-29 | The reminder does without the permissions to start with the phone and to keep it awake. After a restart, it goes on once Shelf has been opened. |
+| 2026-12-29 | The page of a series shows its cover. A cover for every volume, and a larger picture when I tap the cover, wait until after version 1. |
 
 Note to the starter covers: the app has their cover numbers built in, so it sends only those numbers, not the titles and authors.
