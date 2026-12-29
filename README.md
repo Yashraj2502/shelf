@@ -4,7 +4,7 @@
 
 A personal Android app that organises physical books, manga and light novels.
 
-Current version: **0.15.32** (early)
+Current version: **0.15.33** (early)
 
 <p>
   <img src="docs/screenshots/shelf-spines.png" width="260" alt="The shelf with spines. All books are pale with a dashed edge, because none have been bought yet.">
@@ -141,10 +141,14 @@ If the file with your books is ever damaged, Shelf does not delete it. It puts t
 - [WorkManager](https://developer.android.com/jetpack/androidx/releases/work), for the monthly reminder, Apache License 2.0
 - [zxing-cpp](https://github.com/zxing-cpp/zxing-cpp), for reading barcodes, Apache License 2.0
 - [Kotlin](https://kotlinlang.org) and [its coroutines library](https://github.com/Kotlin/kotlinx.coroutines), Apache License 2.0
+- Libraries that these bring along: [Okio](https://github.com/square/okio), [Accompanist](https://github.com/google/accompanist), [Guava](https://github.com/google/guava), [Dagger](https://github.com/google/dagger), [kotlinx.serialization](https://github.com/Kotlin/kotlinx.serialization) and a few with only annotations, Apache License 2.0
+- Smaller parts inside the libraries: Protocol Buffers, libyuv and libzueci, BSD 3-Clause License; the Checker Framework's annotations and a UTF-8 decoder, MIT License
 - [KSP](https://github.com/google/ksp), Apache License 2.0, used for building only
 - [JUnit 4](https://junit.org/junit4/), Eclipse Public License 1.0, used for tests only
 - [Robolectric](https://robolectric.org), MIT License, used for tests only
-- [Outfit](https://github.com/Outfitio/Outfit-Fonts), the font, SIL Open Font License 1.1. Its [licence](app/src/main/assets/licences/Outfit-OFL.txt) is included in the app.
+- [Outfit](https://github.com/Outfitio/Outfit-Fonts), the font, SIL Open Font License 1.1
+
+All these [licences](app/src/main/assets/licences) are included in the app file.
 
 ## Licence
 
