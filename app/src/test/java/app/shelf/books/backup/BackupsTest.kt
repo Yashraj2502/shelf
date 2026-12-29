@@ -328,6 +328,8 @@ class BackupsTest {
         // Closed before the library was replaced: the next copy is only what I still have.
         save()
         file.copyTo(File(safety, "next.zip"))
+        // A cover that arrived since then is no change of mine.
+        container.books.attachCover(library().single { it.title == "Gift" }, Looks("covers/x.jpg", 1, 2))
         backups.finish()
         assertTrue(backups.readSafetyCopy().books.any { it.title == "Precious" })
         assertFalse(File(safety, "next.zip").exists())

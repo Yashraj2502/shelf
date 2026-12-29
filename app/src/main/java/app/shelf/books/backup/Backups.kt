@@ -144,6 +144,8 @@ class Backups(
     /** If the next copy is what I have now, nothing was replaced and the older copy is the one to keep. */
     private suspend fun settleCopies() {
         if (!nextCopy.exists()) return
+        // Read first, because unpacking takes a while and I may change something in the meantime.
+        val mine = books.books.first().comparable()
         val folder = newFolder("backup")
         val copied = try {
             readBackup(nextCopy, File(folder, "check")).books
@@ -153,11 +155,11 @@ class Backups(
         } finally {
             folder.deleteRecursively()
         }
-        if (copied == null || copied.comparable() == books.books.first().comparable()) nextCopy.delete() else moveInto(nextCopy, safetyCopy)
+        if (copied == null || copied.comparable() == mine) nextCopy.delete() else moveInto(nextCopy, safetyCopy)
     }
 
-    /** A cover can have been left out of the copy. */
-    private fun List<Book>.comparable() = map { it.copy(coverPath = null, volumes = it.volumes.sortedBy { volume -> volume.number }) }.toSet()
+    /** A cover can have been left out of the copy, or have arrived since. */
+    private fun List<Book>.comparable() = map { it.copy(coverPath = null, spineColor = null, spineTextColor = null, volumes = it.volumes.sortedBy { volume -> volume.number }) }.toSet()
 
     private fun write(file: File, library: List<Book>, time: Long) {
         file.outputStream().use { writeBackup(it, library, files, time, BuildConfig.VERSION_NAME) }

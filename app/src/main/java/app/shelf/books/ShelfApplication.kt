@@ -47,9 +47,12 @@ class AppContainer(private val context: Context, http: Http) {
 
     /** Each time the app opens. */
     fun start() {
-        covers.start()
         background.launch { reminder.keep() }
-        background.launch { backups.finish() }
+        background.launch {
+            // First, because it compares my library with a copy, and the covers change my library.
+            backups.finish()
+            covers.start()
+        }
     }
 
     /** For small writes that must finish even when a screen closes. */
