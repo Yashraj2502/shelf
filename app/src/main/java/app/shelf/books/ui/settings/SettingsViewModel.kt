@@ -88,6 +88,8 @@ class SettingsViewModel(
     fun open() {
         isOpen = true
         saved[OPEN] = true
+        // At the start of the app the copy of an interrupted restore may not have been in its place yet.
+        hasSafetyCopy = backups.hasSafetyCopy
     }
 
     fun close() {

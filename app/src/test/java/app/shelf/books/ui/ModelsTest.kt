@@ -77,6 +77,16 @@ class ModelsTest {
     private fun backupOf(vararg books: Book) = file.outputStream().use { writeBackup(it, books.toList(), app.filesDir, 1, "1") }
 
     @Test
+    fun `Settings offers a copy that got its place after the app had started`() {
+        val model = settingsModel()
+        assertFalse(model.hasSafetyCopy)
+        File(app.filesDir, "safety").mkdirs()
+        File(app.filesDir, "safety/before-restore.zip").writeText("x")
+        model.open()
+        assertTrue(model.hasSafetyCopy)
+    }
+
+    @Test
     fun `an open page closes when a restore puts another book in its place`() {
         val mine = add(Book(title = "Mine", owned = true))
         val model = open(mine)
