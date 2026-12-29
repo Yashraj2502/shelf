@@ -25,6 +25,8 @@ class DamagedFile(context: Context, name: String) : SupportSQLiteOpenHelper.Fact
     val exists: Boolean get() = file.parentFile?.list().orEmpty().any { it.startsWith("${file.name}-damaged-") }
 
     override fun create(configuration: SupportSQLiteOpenHelper.Configuration): SupportSQLiteOpenHelper {
+        // The newest changes without the library they belong to. SQLite would throw them away.
+        if (file.length() == 0L && File(file.path + "-wal").length() > 0) putAside()
         // It broke while the app was using it. A second look, because the file may be fine after all.
         if (suspicion.exists()) {
             if (isDamaged()) putAside() else suspicion.delete()

@@ -68,6 +68,19 @@ class DamagedFileTest {
     }
 
     @Test
+    fun `changes whose library is empty or gone are put aside`() {
+        for (end in listOf<(File) -> Unit>({ it.writeBytes(ByteArray(0)) }, { it.delete() })) {
+            putAside().forEach { it.deleteRecursively() }
+            library { add(Book(title = "Precious", owned = true)) }
+            end(file)
+            val changes = "the newest changes".toByteArray()
+            File(file.path + "-wal").writeBytes(changes)
+            assertEquals("no starter books, which would hide the loss", emptyList<String>(), titles())
+            assertArrayEquals(changes, File(putAside().single(), "$NAME-wal").readBytes())
+        }
+    }
+
+    @Test
     fun `a false alarm changes nothing`() {
         library { add(Book(title = "Precious", owned = true)) }
         File(file.path + "-suspect").createNewFile()
