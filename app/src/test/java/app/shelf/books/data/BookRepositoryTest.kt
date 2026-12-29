@@ -12,6 +12,8 @@ import app.shelf.books.domain.BookDraft
 import app.shelf.books.domain.Filled
 import app.shelf.books.domain.Found
 import app.shelf.books.domain.Looks
+import app.shelf.books.domain.MAX_LINE
+import app.shelf.books.domain.MAX_TEXT
 import app.shelf.books.domain.NewBook
 import app.shelf.books.domain.Volume
 import kotlinx.coroutines.CoroutineScope
@@ -279,5 +281,18 @@ class BookRepositoryTest {
         store.edit { it[stringPreferencesKey("book")] = "{\"bookId\": 7" }
         assertNull(drafts.read())
         scope.cancel()
+    }
+
+    @Test
+    fun `the longest text that is allowed can be read back, and a longer one is refused`() = runBlocking {
+        val name = "漢".repeat(MAX_LINE)
+        val text = "漢".repeat(MAX_TEXT)
+        val long = Book(title = name, author = name, category = name, subCategory = name, language = name, link = name, why = text, opinion = text)
+        val stored = books.add(long)
+        assertEquals(text, all().single { it.id == stored.id }.opinion)
+        for (tooLong in listOf(long.copy(title = name + "x"), long.copy(link = name + "x"), long.copy(why = text + "x"))) {
+            assertTrue(runCatching { books.add(tooLong) }.isFailure)
+        }
+        assertEquals("a b", books.add(Book(title = " a\r\nb\n")).title)
     }
 }

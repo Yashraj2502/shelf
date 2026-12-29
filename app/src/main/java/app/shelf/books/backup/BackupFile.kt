@@ -3,6 +3,8 @@ package app.shelf.books.backup
 import android.graphics.BitmapFactory
 import app.shelf.books.domain.Book
 import app.shelf.books.domain.Volume
+import app.shelf.books.domain.fits
+import app.shelf.books.domain.withCleanText
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -201,9 +203,9 @@ private fun bookFromJson(json: JSONObject): Book = with(json) {
         createdAt = getLong("createdAt"),
         updatedAt = getLong("updatedAt"),
         volumes = volumes,
-    )
+    ).withCleanText()
     // The same rules as for a book that I save by hand.
-    require(book.id > 0 && book.title.isNotBlank() && book.rating in 0..5)
+    require(book.id > 0 && book.title.isNotBlank() && book.rating in 0..5 && book.fits)
     require(volumes.all { it.number in 1..MAX_VOLUME } && volumes.distinctBy { it.number }.size == volumes.size)
     require(book.volumesOut in (volumes.maxOfOrNull { it.number } ?: 0)..MAX_VOLUME)
     require(if (book.isSeries) !book.owned && !book.isGift else volumes.isEmpty() && book.volumesOut == 0)

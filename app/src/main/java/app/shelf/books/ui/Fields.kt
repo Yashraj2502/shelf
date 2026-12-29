@@ -26,6 +26,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.maxLength
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -47,6 +48,8 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import app.shelf.books.domain.MAX_LINE
+import app.shelf.books.domain.MAX_TEXT
 import app.shelf.books.ui.theme.ShelfTheme
 import app.shelf.books.ui.theme.ShelfType
 
@@ -156,7 +159,7 @@ fun PlainTextField(
     val focused by touches.collectIsFocusedAsState()
     BasicTextField(
         state = state,
-        inputTransformation = if (oneParagraph) NoLineBreaks else null,
+        inputTransformation = if (singleLine || oneParagraph) ShortText else LongText,
         textStyle = style.copy(color = color),
         cursorBrush = SolidColor(colors.ink),
         lineLimits = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.Default,
@@ -180,9 +183,11 @@ fun PlainTextField(
     )
 }
 
-private val NoLineBreaks = InputTransformation {
+private val ShortText = InputTransformation {
     for (i in 0..<length) if (charAt(i) == '\n') replace(i, i + 1, " ")
-}
+}.maxLength(MAX_LINE)
+
+private val LongText = InputTransformation.maxLength(MAX_TEXT)
 
 /** The main button of a page: 56 dp high and fully rounded. */
 @Composable

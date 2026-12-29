@@ -9,6 +9,8 @@ import app.shelf.books.domain.Book
 import app.shelf.books.domain.BookDraft
 import app.shelf.books.domain.Looks
 import app.shelf.books.domain.Volume
+import app.shelf.books.domain.arrangeShelves
+import app.shelf.books.ui.shelf.shelfItems
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
@@ -186,6 +188,11 @@ class BackupsTest {
         val changes = listOf<(JSONObject) -> Unit>(
             { it.book("Mine").put("rating", 9) },
             { it.book("Mine").put("title", " ") },
+            { it.book("Mine").put("title", "\n\u2028") },
+            { it.book("Mine").put("title", "x".repeat(2_001)) },
+            // The database could store this, but never read it back, and the app would not open again.
+            { it.book("Mine").put("why", "x".repeat(3_000_000)) },
+            { it.book("Mine").put("isbn", "9".repeat(3_000_000)) },
             { it.book("Mine").put("id", it.book("Gift").getLong("id")) },
             { it.book("Mine").put("cover", "../../databases/shelf.db") },
             { it.book("Mine").remove("owned") },
@@ -227,6 +234,20 @@ class BackupsTest {
             why = "w", rating = 4, createdAt = 5, updatedAt = 6, volumes = listOf(Volume(2, true, "9")),
         )
         assertEquals(listOf(akira), library())
+    }
+
+    @Test
+    fun `line breaks in names are taken out, so that two shelves cannot be mistaken for one`() {
+        save()
+        rewrite {
+            it.book("Mine").put("category", "Manga\nx").put("subCategory", "y")
+            it.book("Gift").put("category", "Manga").put("subCategory", "x\r\ny")
+        }
+        restore()
+        assertEquals("Manga x", library().single { it.title == "Mine" }.category)
+        assertEquals("x y", library().single { it.title == "Gift" }.subCategory)
+        val keys = shelfItems(arrangeShelves(library()), emptySet(), coversPerRow = null).map { it.key }
+        assertEquals(keys.distinct(), keys)
     }
 
     @Test

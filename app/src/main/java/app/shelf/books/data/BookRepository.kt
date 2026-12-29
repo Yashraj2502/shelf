@@ -2,8 +2,10 @@ package app.shelf.books.data
 
 import app.shelf.books.domain.Book
 import app.shelf.books.domain.Looks
+import app.shelf.books.domain.fits
 import app.shelf.books.domain.joinShelf
 import app.shelf.books.domain.sameTitle
+import app.shelf.books.domain.withCleanText
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -106,15 +108,9 @@ class BookRepository(
         require(rating in 0..5) { "A rating is 0 to 5, not $rating" }
         require(volumes.all { it.number >= 1 }) { "Volumes are numbered from 1" }
         require(isSeries || volumes.isEmpty()) { "Only a series has volumes" }
-        return copy(
-            title = title.trim(),
-            author = author.trim(),
-            category = category.trim(),
-            subCategory = subCategory.trim(),
-            language = language.trim(),
-            why = why.trim(),
-            opinion = opinion.trim(),
-            link = link.trim(),
+        val clean = withCleanText()
+        require(clean.fits) { "A text is too long" }
+        return clean.copy(
             // A gift is a copy to give away, so it is never mine.
             owned = owned && !isSeries && !isGift,
             isGift = isGift && !isSeries,
