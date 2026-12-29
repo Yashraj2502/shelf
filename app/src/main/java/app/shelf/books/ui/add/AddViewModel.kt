@@ -140,7 +140,7 @@ class AddViewModel(
         val listed = (now.match as? Match.ToBuy)?.book?.takeUnless { now.isGift }
         val stored = if (listed != null) books.save(draft.markOwned(listed)) else books.add(draft.toBook(now))
         val undo = {
-            undo {
+            takeBack {
                 if (listed == null) books.remove(stored) else books.get(stored.id)?.let { books.save(it.notMarked(listed, stored)) }
                 giveBack(draft)
             }
@@ -205,7 +205,12 @@ class AddViewModel(
         form.show(draft)
     }
 
-    private fun undo(action: suspend () -> Unit) {
+    private fun takeBack(action: suspend () -> Unit) {
+        // What I typed for that book would have no place to go back to. The offer stays.
+        if (!form.draft().isEmpty) {
+            notices.show(R.string.add_unfinished) { takeBack(action) }
+            return
+        }
         viewModelScope.launch {
             try {
                 action()

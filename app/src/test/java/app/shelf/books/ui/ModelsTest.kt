@@ -7,11 +7,13 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.shelf.books.R
 import app.shelf.books.TestApplication
 import app.shelf.books.backup.writeBackup
 import app.shelf.books.coverPicture
 import app.shelf.books.domain.Book
 import app.shelf.books.domain.Looks
+import app.shelf.books.domain.NewBook
 import app.shelf.books.domain.Volume
 import app.shelf.books.ui.add.AddViewModel
 import app.shelf.books.ui.book.BookViewModel
@@ -170,5 +172,23 @@ class ModelsTest {
         until("undone") { !get(emma.id)!!.owned }
         val now = get(emma.id)!!
         assertEquals(listOf("", "Loved it", 5), listOf(now.why, now.opinion, now.rating))
+    }
+
+    @Test
+    fun `Undo on Add never loses what I typed`() {
+        val model = addModel()
+        model.form.title.setTextAndPlaceCursorAtEnd("Brand new")
+        model.form.why.setTextAndPlaceCursorAtEnd("A long reason")
+        until("can save") { model.check.canSave }
+        model.save()
+        until("added") { container.notices.current?.undo != null && !model.saving }
+        model.form.title.setTextAndPlaceCursorAtEnd("Next")
+        container.notices.current!!.undo!!()
+        assertEquals(R.string.add_unfinished, container.notices.current!!.text)
+        assertTrue("nothing is removed", library().any { it.title == "Brand new" })
+        model.form.show(NewBook())
+        container.notices.current!!.undo!!()
+        until("removed") { library().none { it.title == "Brand new" } }
+        until("back in the form") { model.form.why.text.toString() == "A long reason" }
     }
 }
