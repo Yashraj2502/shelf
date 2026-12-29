@@ -40,7 +40,7 @@ private const val MAX_COVER = 10_000_000L
 const val MAX_BACKUP = 1_000_000_000L
 private const val MAX_BOOKS = 50_000
 
-/** New books are numbered on from the highest one, so there must be room above it. */
+/** New books are numbered on from the highest one, so there must be room above it. A book above this gets a new number. */
 private const val MAX_ID = 1_000_000_000_000L
 private val coverSizes = 1..8_000
 
@@ -118,6 +118,7 @@ private fun read(zip: ZipFile, folder: File): Backup {
     val books = (0..<rows.length()).map { bookFromJson(rows.getJSONObject(it)) }
     require(books.distinctBy { it.id }.size == books.size)
     require(books.all { it.coverPath == null || it.coverPath in names })
+    val numbered = if (books.all { it.id <= MAX_ID }) books else books.sortedBy { it.id }.mapIndexed { at, book -> book.copy(id = at + 1L) }
 
     if (!File(folder, COVERS).mkdirs()) throw IOException("There is no room to unpack")
     var room = MAX_BACKUP
@@ -126,7 +127,7 @@ private fun read(zip: ZipFile, folder: File): Backup {
         room -= zip.checked(cover, minOf(MAX_COVER, room)) { from -> target.outputStream().use { from.copyTo(it) } }
         require(isCover(target))
     }
-    return Backup(books, json.getLong("savedAt"), folder)
+    return Backup(numbered, json.getLong("savedAt"), folder)
 }
 
 private fun isCover(file: File): Boolean {
@@ -216,7 +217,7 @@ private fun bookFromJson(json: JSONObject): Book = with(json) {
         volumes = volumes,
     ).withCleanText()
     // The same rules as for a book that I save by hand.
-    require(book.id in 1..MAX_ID && book.title.isNotBlank() && book.rating in 0..5 && book.fits)
+    require(book.id >= 1 && book.title.isNotBlank() && book.rating in 0..5 && book.fits)
     require(volumes.all { it.number in 1..MAX_VOLUME } && volumes.distinctBy { it.number }.size == volumes.size)
     require(book.volumesOut in (volumes.maxOfOrNull { it.number } ?: 0)..MAX_VOLUME)
     require(if (book.isSeries) !book.owned && !book.isGift else volumes.isEmpty() && book.volumesOut == 0)

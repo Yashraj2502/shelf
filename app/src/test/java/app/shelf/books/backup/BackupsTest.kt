@@ -188,7 +188,7 @@ class BackupsTest {
         val changes = listOf<(JSONObject) -> Unit>(
             { it.book("Mine").put("rating", 9) },
             { it.book("Mine").put("title", " ") },
-            { it.book("Mine").put("id", Long.MAX_VALUE) },
+            { it.book("Mine").put("id", 0) },
             { it.book("Mine").put("title", "\n\u2028") },
             { it.book("Mine").put("title", "x".repeat(2_001)) },
             // The database could store this, but never read it back, and the app would not open again.
@@ -219,6 +219,22 @@ class BackupsTest {
         save()
         rewrite { it.put("format", 2) }
         refuses(Fault.TooNew)
+    }
+
+    @Test
+    fun `after a backup with absurdly high ids everything still works`() = runBlocking<Unit> {
+        for (high in listOf(1_000_000_000_000L, Long.MAX_VALUE)) {
+            save()
+            rewrite { it.book("Mine").put("id", high) }
+            restore()
+            assertEquals(1, library().count { it.title == "Mine" })
+            container.books.remove(container.books.add(Book(title = "Next")))
+            container.books.add(Book(title = "One more"))
+            val before = library().map { it.title }.sorted()
+            save()
+            restore()
+            assertEquals(before, library().map { it.title }.sorted())
+        }
     }
 
     @Test
