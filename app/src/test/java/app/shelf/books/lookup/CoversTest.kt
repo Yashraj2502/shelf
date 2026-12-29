@@ -8,6 +8,8 @@ import app.shelf.books.TestApplication
 import app.shelf.books.coverPicture
 import app.shelf.books.data.starterBooks
 import app.shelf.books.domain.Book
+import app.shelf.books.domain.BookDraft
+import app.shelf.books.domain.Looks
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -77,5 +79,27 @@ class CoversTest {
         withTimeout(5_000) { while (app.web.asked.isEmpty()) delay(20) }
         assertEquals(book, container.books.get(book.id))
         assertNull(container.books.get(book.id)?.coverPath)
+    }
+
+    @Test
+    fun `old pictures nobody uses are thrown away, and no others`() = runBlocking {
+        starterBooks.forEach { container.preferences.addStarterCover(it.title) }
+        val folder = File(app.filesDir, "covers").apply { mkdirs() }
+        val twoDaysAgo = System.currentTimeMillis() - 2 * 24 * 60 * 60 * 1_000L
+        fun picture(name: String, time: Long = twoDaysAgo) = File(folder, name).apply {
+            writeBytes(coverPicture())
+            setLastModified(time)
+        }
+        picture("used.jpg")
+        picture("draft.jpg")
+        picture("new.jpg", System.currentTimeMillis())
+        val unused = picture("unused.jpg")
+        val half = picture("half.jpg.part")
+        val book = container.books.add(Book(title = "Solaris", coverPath = "covers/used.jpg"))
+        container.drafts.put(BookDraft.of(book).copy(looks = Looks("covers/draft.jpg", 1, 2)))
+        withTimeout(5_000) { while (container.drafts.read() == null) delay(20) }
+        container.covers.start()
+        withTimeout(5_000) { while (unused.exists() || half.exists()) delay(20) }
+        assertEquals(setOf("used.jpg", "draft.jpg", "new.jpg"), folder.list()!!.toSet())
     }
 }
