@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.io.FileNotFoundException
 import java.io.IOException
+import kotlinx.coroutines.flow.combine
 
 enum class SaveStep { Editing, Saving, Saved }
 
@@ -112,24 +113,37 @@ class BookViewModel(
         closing?.cancel()
         val all = books.books.first()
         val book = all.find { it.id == bookId } ?: return close()
-        val languages = if (book.isSeries) {
-            ShelfOrder.sort(all.filter { it.isSeries && sameTitle(it.title, book.title) })
-        } else {
-            listOf(book)
-        }
         saved[OPEN_BOOK] = bookId
         val form = BookForm(draft ?: BookDraft.of(book))
-        page = BookPage(book, form, languages).also(::keepDraft)
+        page = BookPage(book, form, languagesOf(book, all)).also(::keepDraft)
         watching?.cancel()
         watching = viewModelScope.launch { snapshotFlow { form.draft() }.drop(1).collect { edited() } }
         following?.cancel()
         following = viewModelScope.launch {
-            books.books.first { all -> all.none { it.id == book.id && it.createdAt == book.createdAt } }
-            // Removed, or a restored backup has put another book in its place.
-            following = null
-            close()
+            // While it saves, save() decides what the page shows.
+            combine(books.books, snapshotFlow { page?.step }, ::Pair).collect { (all, _) ->
+                follow(all.find { it.id == book.id && it.createdAt == book.createdAt }, all)
+            }
         }
     }
+
+    /** Keeps the open page up to date with a change from elsewhere, such as an Undo or a cover that arrives. */
+    private fun follow(stored: Book?, all: List<Book>) {
+        val now = page ?: return
+        when {
+            // Removed, or a restored backup has put another book in its place.
+            stored == null -> close()
+            now.step != SaveStep.Editing -> Unit
+            // What I just changed on this page can be newer than this news.
+            stored.updatedAt >= now.book.updatedAt -> {
+                if (stored != now.book) rebase(stored)
+                page = page?.copy(languages = languagesOf(stored, all))
+            }
+        }
+    }
+
+    private fun languagesOf(book: Book, all: List<Book>): List<Book> =
+        if (book.isSeries) ShelfOrder.sort(all.filter { it.isSeries && sameTitle(it.title, book.title) }) else listOf(book)
 
     private fun close() {
         looking?.cancel()
@@ -262,9 +276,7 @@ class BookViewModel(
             change(R.string.undo_failed) {
                 val book = books.get(stored.id) ?: return@change
                 val others = book.volumes.filter { it.number != number }
-                rebase(books.save(book.copy(volumes = others + listOfNotNull(before)))) {
-                    ownedVolumes = ownedVolumes - number
-                }
+                rebase(books.save(book.copy(volumes = others + listOfNotNull(before))))
             }
         }
     }
@@ -280,9 +292,9 @@ class BookViewModel(
     }
 
     /** Puts what is now stored under the open page, and leaves my unsaved changes on top of it. */
-    private fun rebase(stored: Book, adjust: BookForm.() -> Unit = {}) {
+    private fun rebase(stored: Book) {
         val now = page?.takeIf { it.book.id == stored.id } ?: return
-        if (now.changed) now.form.adjust() else now.form.show(BookDraft.of(stored))
+        now.form.show(now.draft.onto(now.book, stored))
         page = now.copy(book = stored).also(::keepDraft)
     }
 

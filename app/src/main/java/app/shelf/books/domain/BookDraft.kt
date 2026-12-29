@@ -50,6 +50,33 @@ data class BookDraft(
         pageCount = pageCount,
     ).withLooks(looks)
 
+    /**
+     * The same changes on a newer version of the book. What I changed since [from] stays, and
+     * everything else is as it now stands in [to].
+     */
+    fun onto(from: Book, to: Book): BookDraft {
+        val old = of(from)
+        val new = of(to)
+        fun <T> mine(field: (BookDraft) -> T): T = field(this).let { if (it == field(old)) field(new) else it }
+        return BookDraft(
+            bookId = bookId,
+            title = mine { it.title },
+            author = mine { it.author },
+            category = mine { it.category },
+            subCategory = mine { it.subCategory },
+            language = mine { it.language },
+            why = mine { it.why },
+            opinion = mine { it.opinion },
+            rating = mine { it.rating },
+            link = mine { it.link },
+            volumesOut = mine { it.volumesOut },
+            // Each volume is a change of its own.
+            ownedVolumes = new.ownedVolumes + (ownedVolumes - old.ownedVolumes) - (old.ownedVolumes - ownedVolumes),
+            pageCount = mine { it.pageCount },
+            looks = mine { it.looks },
+        )
+    }
+
     companion object {
         fun of(book: Book) = BookDraft(
             bookId = book.id,

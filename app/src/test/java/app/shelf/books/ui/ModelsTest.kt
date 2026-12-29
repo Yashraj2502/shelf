@@ -11,8 +11,11 @@ import app.shelf.books.TestApplication
 import app.shelf.books.backup.writeBackup
 import app.shelf.books.coverPicture
 import app.shelf.books.domain.Book
+import app.shelf.books.domain.Looks
+import app.shelf.books.domain.Volume
 import app.shelf.books.ui.add.AddViewModel
 import app.shelf.books.ui.book.BookViewModel
+import app.shelf.books.ui.search.SearchViewModel
 import app.shelf.books.ui.settings.BackupStep
 import app.shelf.books.ui.settings.SettingsViewModel
 import kotlinx.coroutines.flow.first
@@ -78,6 +81,32 @@ class ModelsTest {
         runBlocking { container.books.replaceAll { listOf(restored) } }
         until("closed") { model.page == null }
         assertEquals(listOf(restored), library())
+    }
+
+    @Test
+    fun `an open page does not bring back what was undone elsewhere`() {
+        val series = add(Book(title = "Lantern", isSeries = true, volumesOut = 3, volumes = listOf(Volume(1, true))))
+        val search = SearchViewModel(container.books, container.notices, SavedStateHandle())
+        search.got(series.id, 2)
+        until("got") { container.notices.current?.undo != null }
+        val model = open(series)
+        assertEquals(listOf(1, 2), model.page!!.shown.ownedVolumes)
+        model.page!!.form.why.setTextAndPlaceCursorAtEnd("typed")
+        container.notices.current!!.undo!!()
+        until("undone") { model.page!!.shown.ownedVolumes == listOf(1) }
+        assertEquals("what I typed stays", "typed", model.page!!.shown.why)
+        model.save()
+        until("saved") { get(series.id)!!.why == "typed" }
+        assertEquals(listOf(1), get(series.id)!!.ownedVolumes)
+    }
+
+    @Test
+    fun `a cover that arrives shows on the open page`() {
+        val book = add(Book(title = "New"))
+        val model = open(book)
+        runBlocking { container.books.attachCover(book, Looks("covers/a.jpg", 1, 2)) }
+        until("cover") { model.page!!.shown.coverPath == "covers/a.jpg" }
+        assertFalse(model.page!!.changed)
     }
 
     @Test

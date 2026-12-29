@@ -67,4 +67,14 @@ class BookDraftTest {
             assertNull(bad, webAddress(bad))
         }
     }
+
+    @Test
+    fun `my changes move onto a newer version of the book`() {
+        val from = Book(id = 1, title = "A", why = "old", isSeries = true, volumesOut = 5, volumes = listOf(1, 2, 3).map { Volume(it, true) })
+        val to = from.copy(title = "B", why = "new", volumesOut = 6, volumes = listOf(1, 3, 6).map { Volume(it, true) }).withLooks(Looks("c", 1, 2))
+        val draft = BookDraft.of(from).copy(why = "mine", ownedVolumes = setOf(1, 2, 4))
+        val moved = draft.onto(from, to)
+        assertEquals(BookDraft.of(to).copy(why = "mine", ownedVolumes = setOf(1, 4, 6)), moved)
+        assertEquals("nothing changed", BookDraft.of(to), BookDraft.of(from).onto(from, to))
+    }
 }
