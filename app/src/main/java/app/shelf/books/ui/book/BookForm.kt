@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.shelf.books.domain.BookDraft
 import app.shelf.books.domain.Found
+import app.shelf.books.domain.MAX_VOLUME
 import app.shelf.books.domain.ShelfName
 
 /** The fields of an open page, as they stand on the screen. */
@@ -83,7 +84,7 @@ class BookForm(draft: BookDraft) {
     }
 
     fun addVolume() {
-        volumesOut = (volumesOut + 1).coerceAtMost(MAX_VOLUMES)
+        volumesOut = (volumesOut + 1).coerceAtMost(MAX_VOLUME)
     }
 
     /** The last volume, if I do not have it. Only that one can be taken away again. */
@@ -96,10 +97,5 @@ class BookForm(draft: BookDraft) {
     /** Leaves the cursor alone when the text is already right. */
     private fun TextFieldState.show(text: String) {
         if (this.text.toString() != text) setTextAndPlaceCursorAtEnd(text)
-    }
-
-    private companion object {
-        /** Volumes are read as up to three digits. */
-        const val MAX_VOLUMES = 999
     }
 }

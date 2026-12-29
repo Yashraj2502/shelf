@@ -35,6 +35,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.shelf.books.MainActivity
 import app.shelf.books.ShelfApplication
 import app.shelf.books.domain.Book
+import app.shelf.books.domain.MAX_VOLUME
 import app.shelf.books.domain.Volume
 import app.shelf.books.domain.arrangeShelves
 import app.shelf.books.ui.book.Landing
@@ -291,6 +292,18 @@ class ShelfPageTest {
     @Test
     @Config(qualifiers = "w844dp-h390dp-land-xhdpi")
     fun `draws covers in landscape`() = drawSample("shelf-covers-landscape", covers = true)
+
+    @Test
+    @Config(qualifiers = "w411dp-h914dp-xxxhdpi")
+    fun `the longest series that is allowed can be drawn`() {
+        val volumes = (1..MAX_VOLUME).map { Volume(it, owned = true) }
+        val endless = Book(1, "Endless", category = "All", isSeries = true, volumesOut = MAX_VOLUME, volumes = volumes)
+        val state = ShelfState(arrangeShelves(listOf(endless)), emptySet(), covers = false)
+        compose.activity.runOnUiThread {
+            compose.activity.setContent { ShelfTheme { ShelfContent(state, rememberLazyListState(), {}, {}, {}) } }
+        }
+        compose.onNodeWithText("Endless", substring = true).assertIsDisplayed()
+    }
 
     @Test
     fun `turning the phone keeps the place among the covers`() {

@@ -200,6 +200,8 @@ class BackupsTest {
             { it.book("Gift").put("owned", true) },
             { it.book("漫画 \"x\"").getJSONArray("volumes").getJSONObject(1).put("number", 1) },
             { it.book("漫画 \"x\"").put("volumesOut", 2_000_000_000) },
+            // The shelf could not draw a row this wide, and the app would not open again.
+            { it.book("漫画 \"x\"").put("volumesOut", 1_000) },
             { it.remove("books") },
             { it.put("format", 0) },
         )

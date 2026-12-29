@@ -2,6 +2,7 @@ package app.shelf.books.backup
 
 import android.graphics.BitmapFactory
 import app.shelf.books.domain.Book
+import app.shelf.books.domain.MAX_VOLUME
 import app.shelf.books.domain.Volume
 import app.shelf.books.domain.fits
 import app.shelf.books.domain.withCleanText
@@ -38,7 +39,6 @@ private const val MAX_LIST = 16_000_000L
 private const val MAX_COVER = 10_000_000L
 const val MAX_BACKUP = 1_000_000_000L
 private const val MAX_BOOKS = 50_000
-private const val MAX_VOLUME = 9_999
 
 /** New books are numbered on from the highest one, so there must be room above it. */
 private const val MAX_ID = 1_000_000_000_000L

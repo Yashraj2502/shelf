@@ -6,6 +6,9 @@ const val MAX_LINE = 2_000
 /** About 20 printed pages. The database cannot read a book back whose text is many times longer. */
 const val MAX_TEXT = 50_000
 
+/** Volumes are read as up to three digits. A row of many thousands would be too wide to draw. */
+const val MAX_VOLUME = 999
+
 private val lineBreaks = Regex("""[\n\u000B\u000C\r\u0085\u2028\u2029]+""")
 
 /** For names and links: a line break in them has no meaning, and would mix up the shelves. */

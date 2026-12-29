@@ -2,6 +2,7 @@ package app.shelf.books.data
 
 import app.shelf.books.domain.Book
 import app.shelf.books.domain.Looks
+import app.shelf.books.domain.MAX_VOLUME
 import app.shelf.books.domain.fits
 import app.shelf.books.domain.joinShelf
 import app.shelf.books.domain.sameTitle
@@ -120,7 +121,7 @@ class BookRepository(
     private fun Book.tidy(): Book {
         require(title.isNotBlank()) { "A book needs a title" }
         require(rating in 0..5) { "A rating is 0 to 5, not $rating" }
-        require(volumes.all { it.number >= 1 }) { "Volumes are numbered from 1" }
+        require(volumes.all { it.number in 1..MAX_VOLUME } && volumesOut <= MAX_VOLUME) { "Volumes are numbered from 1 to $MAX_VOLUME" }
         require(isSeries || volumes.isEmpty()) { "Only a series has volumes" }
         val clean = withCleanText()
         require(clean.fits) { "A text is too long" }
