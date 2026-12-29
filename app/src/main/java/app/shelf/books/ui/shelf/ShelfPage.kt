@@ -81,6 +81,7 @@ import app.shelf.books.ui.BookCover
 import app.shelf.books.ui.BookSpine
 import app.shelf.books.ui.StripPiece
 import app.shelf.books.ui.VolumesArt
+import app.shelf.books.ui.barsBelow
 import app.shelf.books.ui.book.Landing
 import app.shelf.books.ui.largeText
 import app.shelf.books.ui.progress
@@ -144,7 +145,7 @@ fun ShelfContent(
         Column {
             ShelfHeader(state, onToggleAll, onToggleCovers, onSettings)
             Box {
-                val bottom = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
+                val bottom = barsBelow.asPaddingValues().calculateBottomPadding()
                 LazyColumn(
                     state = list,
                     contentPadding = PaddingValues(top = 4.dp, bottom = 112.dp + bottom),

@@ -39,6 +39,8 @@ fun LetterStrip(letters: List<String>, onJump: (letter: String) -> Unit, modifie
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         // Many letters move closer together, so that all of them fit.
         val cell = minOf(27.dp, (maxHeight - 16.dp) / letters.size)
+        // Too small to read or to hit, as with many shelves on a phone that lies sideways.
+        if (cell < 13.dp) return@BoxWithConstraints
         // The letters fill their cells already, so they do not grow with the text size.
         val size = with(LocalDensity.current) { minOf(14.dp, cell * 0.72f).toSp() }
         Column(
