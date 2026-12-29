@@ -17,7 +17,6 @@ import app.shelf.books.ShelfApplication
 import app.shelf.books.data.BookRepository
 import app.shelf.books.data.DraftStore
 import app.shelf.books.data.ShelfPreferences
-import app.shelf.books.domain.Book
 import app.shelf.books.domain.Found
 import app.shelf.books.domain.Match
 import app.shelf.books.domain.NewBook
@@ -44,7 +43,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.IOException
 
 class AddViewModel(
     private val books: BookRepository,
@@ -147,7 +145,7 @@ class AddViewModel(
         }
         form.show(NewBook())
         draft.details?.coverId?.let { if (stored.coverPath == null) covers.fetchFor(stored, it) }
-        openShelvesOf(stored)
+        preferences.changeClosed { it - shelvesOf(stored) }
         added = Landing(stored.id, stored.updatedAt)
         // Last, so that whoever reads it finds the shelf ready.
         when {
@@ -155,15 +153,6 @@ class AddViewModel(
             now.newShelf != null -> notices.show(R.string.add_saved_new_shelf, stored.category, undo = undo)
             isUnsorted(stored.category) -> notices.show(R.string.add_saved_unsorted, undo = undo)
             else -> notices.show(R.string.add_saved_to, stored.category, undo = undo)
-        }
-    }
-
-    private suspend fun openShelvesOf(book: Book) {
-        try {
-            preferences.changeClosed { it - shelvesOf(book) }
-        } catch (e: IOException) {
-            // The book is stored. It only stands on a closed shelf.
-            Log.w(TAG, "The shelf could not be opened", e)
         }
     }
 

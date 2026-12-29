@@ -1,8 +1,10 @@
 package app.shelf.books.data
 
 import android.content.Context
+import android.util.Log
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -12,6 +14,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStoreFile
+import java.io.IOException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -36,19 +39,28 @@ class ShelfPreferences(private val store: DataStore<Preferences>) {
         .map { ShelfLook(covers = it[COVERS] ?: false, closed = it[CLOSED].orEmpty()) }
         .distinctUntilChanged()
 
+    /** How the shelf looks is not worth a crash, so if this cannot be stored, everything simply stays as it is. */
+    private suspend fun remember(change: (MutablePreferences) -> Unit) {
+        try {
+            store.edit { change(it) }
+        } catch (e: IOException) {
+            Log.w("Shelf", "The setting could not be stored", e)
+        }
+    }
+
     suspend fun setCovers(covers: Boolean) {
-        store.edit { it[COVERS] = covers }
+        remember { it[COVERS] = covers }
     }
 
     suspend fun changeClosed(change: (Set<String>) -> Set<String>) {
-        store.edit { it[CLOSED] = change(it[CLOSED].orEmpty()) }
+        remember { it[CLOSED] = change(it[CLOSED].orEmpty()) }
     }
 
     /** Letters down the side of the shelf. Null lets the number of categories decide. */
     val letters: Flow<Boolean?> = store.data.map { it[LETTERS] }.distinctUntilChanged()
 
     suspend fun setLetters(shown: Boolean?) {
-        store.edit { if (shown == null) it.remove(LETTERS) else it[LETTERS] = shown }
+        remember { if (shown == null) it.remove(LETTERS) else it[LETTERS] = shown }
     }
 
     /** When I last saved a backup, or null if I never did. */
@@ -69,7 +81,7 @@ class ShelfPreferences(private val store: DataStore<Preferences>) {
         store.data.first().let { ScrollPlace(it[SCROLL_INDEX] ?: 0, it[SCROLL_OFFSET] ?: 0) }
 
     suspend fun setScrollPlace(place: ScrollPlace) {
-        store.edit {
+        remember {
             it[SCROLL_INDEX] = place.index
             it[SCROLL_OFFSET] = place.offset
         }
