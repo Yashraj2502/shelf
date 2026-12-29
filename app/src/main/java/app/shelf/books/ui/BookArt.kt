@@ -276,12 +276,15 @@ fun BookCover(
                 autoSize = WholeWords(titleStyle.fontSize, smallestText()),
                 modifier = Modifier.weight(1f, fill = false),
             )
+            // Large text reaches above the dark waves, so it brings their colour along.
+            val onWave = book.isOwned && foot.isNotEmpty() && largeText()
             Text(
                 text = foot,
                 style = authorStyle,
                 color = if (book.isOwned) Color.White else tone.text,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
+                modifier = if (onWave) Modifier.background(tone.deepWave, RoundedCornerShape(3.dp)).padding(horizontal = 3.dp) else Modifier,
             )
         }
     }
