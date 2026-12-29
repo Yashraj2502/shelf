@@ -12,9 +12,11 @@ import app.shelf.books.TestApplication
 import app.shelf.books.backup.writeBackup
 import app.shelf.books.coverPicture
 import app.shelf.books.domain.Book
+import app.shelf.books.domain.Found
 import app.shelf.books.domain.Looks
 import app.shelf.books.domain.NewBook
 import app.shelf.books.domain.Volume
+import app.shelf.books.lookup.Answer
 import app.shelf.books.ui.add.AddViewModel
 import app.shelf.books.ui.book.BookViewModel
 import app.shelf.books.ui.search.SearchViewModel
@@ -32,6 +34,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import java.time.Duration
 
 /** Two parts of the app that change my library at the same time. */
 @RunWith(AndroidJUnit4::class)
@@ -190,5 +193,23 @@ class ModelsTest {
         container.notices.current!!.undo!!()
         until("removed") { library().none { it.title == "Brand new" } }
         until("back in the form") { model.form.why.text.toString() == "A long reason" }
+    }
+
+    @Test
+    fun `a title I picked before gets suggestions again for another book`() {
+        app.web.answer = { Answer(200, """{"docs":[]}""".toByteArray()) }
+        val model = addModel()
+        model.pick(Found("Solaris"))
+        until("filled in") { model.check.canSave }
+        // The model waits until I pause.
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+        assertTrue("nothing is asked about it", app.web.asked.isEmpty())
+        model.form.show(NewBook())
+        until("empty") { !model.check.canSave }
+        model.form.title.setTextAndPlaceCursorAtEnd("Solaris")
+        until("asked") {
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+            app.web.asked.size == 1
+        }
     }
 }

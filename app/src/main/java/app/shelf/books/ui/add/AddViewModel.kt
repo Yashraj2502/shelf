@@ -97,7 +97,10 @@ class AddViewModel(
     private suspend fun lookUp(title: String) {
         lookup = Lookup.Off
         val typed = title.trim()
-        if (typed == knownTitle || !isTelling(typed)) return
+        if (typed == knownTitle) return
+        // Only until I type something else. The same title for another book is a new question.
+        knownTitle = ""
+        if (!isTelling(typed)) return
         delay(PAUSE)
         // A book I already have needs no suggestions.
         if (check.match != null) return
