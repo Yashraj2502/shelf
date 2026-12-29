@@ -3,7 +3,6 @@ package app.shelf.books.ui.shelf
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -32,9 +31,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -561,42 +557,59 @@ private fun StandingRow(row: SpineRow, onOpen: (bookId: Long) -> Unit, hop: Hop)
 private fun VolumesRow(series: SeriesShelf, shelfWidth: Dp, strip: Dp, onOpen: (bookId: Long) -> Unit, hop: Hop) {
     val row = remember(series, shelfWidth) { SeriesRow.layOut(series, shelfWidth.value) }
     Column {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .height(VolumesHeight)
-                .then(
-                    if (row.scrolls) {
-                        Modifier
-                            .padding(end = strip)
-                            .nestedScroll(KeepSidewaysScroll)
-                            .horizontalScroll(rememberScrollState())
-                    } else {
-                        Modifier
-                    },
-                )
-                .padding(horizontal = Side),
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            row.runs.forEachIndexed { i, run ->
-                if (i > 0) Spacer(Modifier.width(SeriesRow.LANGUAGE_GAP.dp))
-                val intoView = remember { BringIntoViewRequester() }
-                LaunchedEffect(hop.bookId) { if (row.scrolls && hop.bookId == run.book.id) intoView.bringIntoView() }
-                VolumesArt(run, row, Modifier.bringIntoViewRequester(intoView).hopping(hop, run.book.id).opens(run.book.id, onOpen))
+        if (row.scrolls) {
+            // Only what is on screen is drawn, because many languages together can be wider than a screen can count.
+            val list = rememberLazyListState()
+            LaunchedEffect(hop.bookId) {
+                val place = row.runs.indexOfFirst { it.book.id == hop.bookId }
+                if (place >= 0 && !list.shows(place)) list.animateScrollToItem(place)
             }
-            row.note?.let { why ->
-                Text(
-                    text = why,
-                    style = ShelfType.SeriesNote,
-                    color = ShelfTheme.colors.secondary,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(start = 16.dp, bottom = 10.dp),
-                )
+            LazyRow(
+                state = list,
+                contentPadding = PaddingValues(horizontal = Side),
+                horizontalArrangement = Arrangement.spacedBy(SeriesRow.LANGUAGE_GAP.dp),
+                verticalAlignment = Alignment.Bottom,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(VolumesHeight)
+                    .padding(end = strip)
+                    .nestedScroll(KeepSidewaysScroll),
+            ) {
+                items(row.runs, key = { it.book.id }) {
+                    VolumesArt(it, row, Modifier.hopping(hop, it.book.id).opens(it.book.id, onOpen))
+                }
             }
+        } else {
+            StandingVolumes(row, onOpen, hop)
         }
         Box(Modifier.padding(horizontal = Side)) { Plank() }
+    }
+}
+
+@Composable
+private fun StandingVolumes(row: SeriesRow, onOpen: (bookId: Long) -> Unit, hop: Hop) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(VolumesHeight)
+            .padding(horizontal = Side),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        row.runs.forEachIndexed { i, run ->
+            if (i > 0) Spacer(Modifier.width(SeriesRow.LANGUAGE_GAP.dp))
+            VolumesArt(run, row, Modifier.hopping(hop, run.book.id).opens(run.book.id, onOpen))
+        }
+        row.note?.let { why ->
+            Text(
+                text = why,
+                style = ShelfType.SeriesNote,
+                color = ShelfTheme.colors.secondary,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 16.dp, bottom = 10.dp),
+            )
+        }
     }
 }
 

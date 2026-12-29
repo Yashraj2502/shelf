@@ -306,6 +306,18 @@ class ShelfPageTest {
     }
 
     @Test
+    fun `a series in hundreds of languages can be drawn`() {
+        val endless = (1..400L).map {
+            Book(it, "Endless", category = "All", language = "L$it", isSeries = true, volumesOut = MAX_VOLUME, volumes = listOf(Volume(MAX_VOLUME, true)))
+        }
+        val state = ShelfState(arrangeShelves(endless), emptySet(), covers = false)
+        compose.activity.runOnUiThread {
+            compose.activity.setContent { ShelfTheme { ShelfContent(state, rememberLazyListState(), {}, {}, {}) } }
+        }
+        compose.onNodeWithText("Endless", substring = true).assertIsDisplayed()
+    }
+
+    @Test
     fun `turning the phone keeps the place among the covers`() {
         val many = (100..160).map { Book(id = it.toLong(), title = "Book $it", category = "All", owned = true) }
         val state = ShelfState(arrangeShelves(many), emptySet(), covers = true)
@@ -350,8 +362,9 @@ class ShelfPageTest {
         landing = Landing(42, 9)
         return (0..80).map {
             compose.mainClock.advanceTimeBy(16)
-            compose.onNode(spoken).fetchSemanticsNode().boundsInRoot
-        }
+            // Further along a wide row it is not there until the row has moved.
+            compose.onAllNodes(spoken).fetchSemanticsNodes().singleOrNull()?.boundsInRoot
+        }.filterNotNull()
     }
 
     @Test
@@ -359,7 +372,7 @@ class ShelfPageTest {
         val places = land(onShelf("Wide, Japanese", substring = true), covers = false)
         val screen = compose.onRoot().fetchSemanticsNode().size.width
         assertTrue("$places", places.last().left < screen / 2 && places.last().width > 0)
-        assertTrue("$places", places.minOf { it.top } < places.last().top - 20)
+        assertTrue("$places", places.minOf { it.bottom } < places.last().bottom - 20)
     }
 
     @Test
