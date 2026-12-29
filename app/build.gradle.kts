@@ -10,7 +10,7 @@ plugins {
 // The one place to change the version. CLAUDE.md explains when to raise which part.
 val versionMajor = 0
 val versionMinor = 15
-val versionFix = 26
+val versionFix = 27
 
 // Open Library asks who is calling. The address is private, so it is only in local.properties.
 val openLibraryContact = providers
@@ -36,8 +36,6 @@ android {
         versionName = "$versionMajor.$versionMinor.$versionFix".removeSuffix(".0").removeSuffix(".0")
 
         buildConfigField("String", "OPEN_LIBRARY_CONTACT", "\"$openLibraryContact\"")
-
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
@@ -94,10 +92,6 @@ dependencies {
     testImplementation(libs.androidx.work.testing)
     testImplementation(platform(libs.androidx.compose.bom))
     testImplementation(libs.androidx.compose.ui.test.junit4)
-    androidTestImplementation(platform(libs.androidx.compose.bom))
-    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
-    androidTestImplementation(libs.androidx.espresso.core)
-    androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
