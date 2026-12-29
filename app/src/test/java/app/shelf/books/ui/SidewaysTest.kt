@@ -24,6 +24,7 @@ import app.shelf.books.data.starterBooks
 import app.shelf.books.domain.Book
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -141,5 +142,14 @@ class SidewaysTest {
         assertTrue("${heightOf("Reel or post link")} dp", heightOf("Reel or post link") >= 50f)
         closeKeyboard()
         compose.onNodeWithText("Save changes").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the pill does not cover the question in Search`() {
+        press("Search")
+        openKeyboard()
+        val field = compose.onNode(hasContentDescription("Do I have it?") and hasSetTextAction()).fetchSemanticsNode().boundsInRoot
+        val pill = compose.onNode(hasText("Search") and hasClickAction()).fetchSemanticsNode().boundsInRoot
+        assertFalse(field.overlaps(pill))
     }
 }

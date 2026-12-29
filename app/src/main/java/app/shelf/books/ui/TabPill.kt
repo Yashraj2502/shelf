@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
@@ -83,7 +82,8 @@ fun TabPill(
             .fillMaxWidth()
             .background(Brush.verticalGradient(0f to colors.background.copy(alpha = 0f), 0.78f to colors.background))
             .windowInsetsPadding(
-                WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
+                // The keyboard covers the pill. Above it, the pill would lie on what I am typing.
+                barsBelow.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
             )
             .padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 20.dp),
         contentAlignment = Alignment.Center,
