@@ -49,6 +49,7 @@ class AppContainer(private val context: Context, http: Http) {
     fun start() {
         covers.start()
         background.launch { reminder.keep() }
+        background.launch { backups.finish() }
     }
 
     /** For small writes that must finish even when a screen closes. */

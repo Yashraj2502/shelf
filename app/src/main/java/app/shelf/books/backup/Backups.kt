@@ -15,6 +15,7 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
@@ -37,6 +38,9 @@ class Backups(
 
     /** My library as it was before the last restore. */
     private val safetyCopy = File(files, "safety/before-restore.zip")
+
+    /** The next [safetyCopy]. It takes that place only once the library is replaced, so a failure costs neither of them. */
+    private val nextCopy = File(files, "safety/next.zip")
 
     val hasSafetyCopy: Boolean get() = safetyCopy.isFile
 
@@ -104,6 +108,7 @@ class Backups(
 
     /** Puts [backup] in the place of my library. Either all of it, or nothing changes. */
     suspend fun replace(backup: Backup) = work { folder ->
+        settleCopies()
         val copy = File(folder, "before.zip")
         // New names, so that a cover in use is never written over.
         val names = backup.books.mapNotNull { it.coverPath }.distinct().associateWith { "covers/${UUID.randomUUID()}.jpg" }
@@ -111,18 +116,48 @@ class Backups(
             books.replaceAll { mine ->
                 write(copy, mine, now())
                 readBackup(copy, File(folder, "check"))
-                moveInto(copy, safetyCopy)
+                moveInto(copy, nextCopy)
                 for ((from, to) in names) moveInto(File(backup.folder, from), File(files, to))
                 backup.books.map { it.copy(coverPath = names[it.coverPath]) }
             }
         } catch (e: Throwable) {
             names.values.forEach { File(files, it).delete() }
+            nextCopy.delete()
             throw e
         }
+        moveInto(nextCopy, safetyCopy)
         // It was about a book of the old library.
         drafts.put(null)
         forget(backup)
     }
+
+    /** Each time the app starts, because it may have been closed in the middle of [replace]. */
+    suspend fun finish() {
+        try {
+            if (nextCopy.exists()) work { settleCopies() }
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Log.w("Shelf", "The copy from before the restore has to wait for the next start", e)
+        }
+    }
+
+    /** If the next copy is what I have now, nothing was replaced and the older copy is the one to keep. */
+    private suspend fun settleCopies() {
+        if (!nextCopy.exists()) return
+        val folder = newFolder("backup")
+        val copied = try {
+            readBackup(nextCopy, File(folder, "check")).books
+        } catch (e: BadBackup) {
+            Log.w("Shelf", "The next copy is not whole", e)
+            null
+        } finally {
+            folder.deleteRecursively()
+        }
+        if (copied == null || copied.comparable() == books.books.first().comparable()) nextCopy.delete() else moveInto(nextCopy, safetyCopy)
+    }
+
+    /** A cover can have been left out of the copy. */
+    private fun List<Book>.comparable() = map { it.copy(coverPath = null, volumes = it.volumes.sortedBy { volume -> volume.number }) }.toSet()
 
     private fun write(file: File, library: List<Book>, time: Long) {
         file.outputStream().use { writeBackup(it, library, files, time, BuildConfig.VERSION_NAME) }

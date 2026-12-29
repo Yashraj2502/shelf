@@ -305,6 +305,42 @@ class BackupsTest {
     }
 
     @Test
+    fun `if going back fails, the copy I wanted to go back to is still there`() = runBlocking {
+        save()
+        container.books.add(Book(title = "Precious"))
+        restore()
+        val old = backups.readSafetyCopy()
+        try {
+            backups.replace(Backup(old.books + old.books.first(), old.savedAt, old.folder))
+            fail("It should have failed")
+        } catch (_: android.database.SQLException) {
+            assertTrue(backups.readSafetyCopy().books.any { it.title == "Precious" })
+        }
+        assertEquals(listOf("before-restore.zip"), File(app.filesDir, "safety").list()!!.toList())
+    }
+
+    @Test
+    fun `the right copy is kept if the app was closed during a restore`() = runBlocking {
+        val safety = File(app.filesDir, "safety")
+        save()
+        container.books.add(Book(title = "Precious"))
+        restore()
+        // Closed before the library was replaced: the next copy is only what I still have.
+        save()
+        file.copyTo(File(safety, "next.zip"))
+        backups.finish()
+        assertTrue(backups.readSafetyCopy().books.any { it.title == "Precious" })
+        assertFalse(File(safety, "next.zip").exists())
+        // Closed after it was replaced: the next copy is the only place with my former library.
+        file.copyTo(File(safety, "next.zip"))
+        container.books.replaceAll { listOf(Book(id = 1, title = "New")) }
+        backups.finish()
+        assertFalse(backups.readSafetyCopy().books.any { it.title == "Precious" })
+        assertTrue(backups.readSafetyCopy().books.any { it.title == "Mine" })
+        assertFalse(File(safety, "next.zip").exists())
+    }
+
+    @Test
     fun `a backup that cannot be written does not count`() = runBlocking {
         try {
             backups.save(Uri.fromFile(File(app.cacheDir, "no/such/folder/x.zip")))
