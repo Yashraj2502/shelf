@@ -4,7 +4,7 @@
 
 A personal Android app that organises physical books, manga and light novels.
 
-Current version: **1.0.1**
+Current version: **1.0.2**
 
 <p>
   <img src="docs/screenshots/shelf-spines.png" width="260" alt="The shelf with spines. All books are pale with a dashed edge, because none have been bought yet.">
@@ -51,6 +51,7 @@ Ideas for later versions:
 
 - A cover for every volume of a series, on the shelf and on the series page. Today a series has one cover, from the first volume that was looked up. Scanned volumes would get their own cover. For volumes ticked by hand, the app would send the series title and the volume number to Open Library. This changes the database.
 - Tapping the cover on the page of a series shows it larger.
+- No more turning sideways: the app stays upright when the phone is turned.
 
 Checks still to do:
 
